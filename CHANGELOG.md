@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1
+
+- Tylesser settings window: drag its bottom right corner to make it bigger, and each addon in its list shows its icon.
+
 ## 1.10.0
 
 - **Crafting cooldowns of all your characters**: a clock on the profit panel lists the cooldowns (transmutes and the like) of every character and when each is ready again; `/psort cooldowns` prints the list. A recipe shows up once you have used it with its profession window open. A chat line tells you when one of this character's cooldowns is over, at login or while you play (option "Tell me when a crafting cooldown is ready", on by default).
