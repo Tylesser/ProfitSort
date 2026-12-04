@@ -27,6 +27,7 @@ A World of Warcraft addon that lists your profession recipes sorted by **profit*
 - Click a row to select the recipe in the profession window; Shift-click to link the item in chat.
 - Tooltip with the reagent cost breakdown and the age of the auction price.
 - Refreshes automatically after Auctionator scans and when your bags change.
+- **Bigger or smaller**: hold Alt and drag a corner of the profit list to change its size; Alt + right-click a corner gives it its normal size back.
 
 ## Requirements
 

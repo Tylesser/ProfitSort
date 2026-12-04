@@ -116,6 +116,7 @@ local handlers = {
         ProfitSortDB[key] = value
       end
     end
+    ProfitSortDB.panelScale = ProfitSortDB.panelScale or {} -- the panel's Alt + drag scale (Tylesser.lua T.Scalable)
     ProfitSortCharDB = ProfitSortCharDB or {}
     for key, value in pairs(ns.charDefaults) do
       if ProfitSortCharDB[key] == nil then

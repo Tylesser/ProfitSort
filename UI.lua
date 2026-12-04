@@ -287,14 +287,26 @@ local function Create()
   panel:EnableMouse(true)
   panel:SetMovable(true)
   panel:RegisterForDrag("LeftButton")
-  panel:SetScript("OnDragStart", panel.StartMoving)
+  local moved -- (a drag of the panel itself, not a scale)
+  panel:SetScript("OnDragStart", function(self)
+    moved = true
+    self:StartMoving()
+  end)
+  -- Also run after an Alt + drag scale (Tylesser.lua T.Scalable): a panel docked to the profession window (no
+  -- position of its own) is then docked again, at its new size; a moved one keeps the place the scale left it at.
   panel:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     self:SetUserPlaced(false)
-    local point, _, relativePoint, x, y = self:GetPoint(1)
-    ProfitSortDB.position = {point, relativePoint, x, y}
+    if moved or ProfitSortDB.position then
+      local point, _, relativePoint, x, y = self:GetPoint(1)
+      ProfitSortDB.position = {point, relativePoint, x, y}
+    else
+      ApplyPosition()
+    end
+    moved = nil
   end)
   panel:Hide()
+  ns.T.Scalable(panel, "panel", ProfitSortDB.panelScale) -- Alt + drag a corner: bigger or smaller
 
   ns.T.Stone(panel)
   local titleBar = ns.T.TitleBar(panel, "Profit Sort")
