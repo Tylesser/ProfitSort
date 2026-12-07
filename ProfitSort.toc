@@ -15,6 +15,7 @@
 Tylesser.lua
 Locales.lua
 Core.lua
+Materials.lua
 Shopping.lua
 Cooldowns.lua
 Providers.lua

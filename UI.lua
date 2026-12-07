@@ -7,7 +7,9 @@ ns.UI = UI
 local ROW_HEIGHT = 18
 local NUM_ROWS = 20
 local LEFT = 12
-local HEADER_Y = -40
+local TAB_Y = -39 -- the tab row under the title bar: Recipes, then the material kinds (Materials.lua)
+local TAB_HEIGHT = 18
+local HEADER_Y = -63
 local ROWS_Y = HEADER_Y - 20
 local COL_GAP = 4
 local ICON_SPACE = 20
@@ -20,6 +22,29 @@ local COLUMNS = {
   {key = "margin", label = L["Margin"], width = 52, justify = "RIGHT"},
   {key = "skillCost", label = L["Per Skill"], width = 60, justify = "RIGHT"},
 }
+
+-- The material tabs (herbs, metal & stone, cloth): the same width as the recipe columns.
+local MATERIAL_COLUMNS = {
+  {key = "name", label = L["Item"], width = 220, justify = "LEFT"},
+  {key = "value", label = L["AH Value"], width = 66, justify = "RIGHT"},
+  {key = "vendor", label = L["Vendor"], width = 62, justify = "RIGHT"},
+  {key = "owned", label = L["Owned"], width = 50, justify = "RIGHT"},
+  {key = "worth", label = L["Worth"], width = 68, justify = "RIGHT"},
+}
+
+-- Every column key once (headers and row cells are made for all of them and laid out per tab).
+local ALL_COLUMNS = {}
+do
+  local seen = {}
+  for _, list in ipairs({COLUMNS, MATERIAL_COLUMNS}) do
+    for _, column in ipairs(list) do
+      if not seen[column.key] then
+        seen[column.key] = true
+        table.insert(ALL_COLUMNS, column)
+      end
+    end
+  end
+end
 
 local CONTENT_WIDTH = -COL_GAP
 for _, column in ipairs(COLUMNS) do
@@ -37,10 +62,27 @@ local rows, headers = {}, {}
 local entries = {}
 local provider, dockParent
 local selectedKey
+local standalone = false -- the panel open without a profession window (material tabs only)
+local tabs = {}
+local recipeControls, materialControls = {}, {}
+local shownColumns -- the column list laid out last
+
+-- The material kind of the open tab, or nil on the Recipes tab. Without a profession window only the
+-- material tabs work, so the Recipes tab shows the first kind.
+local function CurrentKind()
+  local kind = ns.Materials.byKey[ProfitSortDB.tab or ""]
+  if kind or provider then
+    return kind
+  end
+  return ns.Materials.KINDS[1]
+end
 
 local function ApplyPosition()
   panel:ClearAllPoints()
   local pos = ProfitSortDB.position
+  if not dockParent then
+    pos = ProfitSortDB.materialsPosition -- the standalone panel keeps a place of its own
+  end
   if pos then
     panel:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
   elseif dockParent then
@@ -56,19 +98,35 @@ local function ApplyPosition()
 end
 
 local function SetSort(key)
-  if ProfitSortDB.sortKey == key then
-    ProfitSortDB.ascending = not ProfitSortDB.ascending
+  -- the material tabs keep a sort of their own
+  local sortField, ascendingField = "sortKey", "ascending"
+  if CurrentKind() then
+    sortField, ascendingField = "materialSort", "materialAscending"
+  end
+  if ProfitSortDB[sortField] == key then
+    ProfitSortDB[ascendingField] = not ProfitSortDB[ascendingField]
   else
-    ProfitSortDB.sortKey = key
+    ProfitSortDB[sortField] = key
     -- names and cost per skill point read best cheapest/A first
-    ProfitSortDB.ascending = key == "name" or key == "skillCost"
+    ProfitSortDB[ascendingField] = key == "name" or key == "skillCost"
   end
   UI:Refresh()
+end
+
+local function InsertLink(link)
+  local insertLink = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
+  return link and insertLink and insertLink(link)
 end
 
 local function RowOnClick(self, button)
   local entry = self.entry
   if not entry then
+    return
+  end
+  if entry.material then
+    if button == "LeftButton" and IsModifiedClick("CHATLINK") then
+      InsertLink(entry.link)
+    end
     return
   end
   if button == "RightButton" then
@@ -77,11 +135,8 @@ local function RowOnClick(self, button)
     UI:UpdateShoppingButton()
     return
   end
-  if IsModifiedClick("CHATLINK") and entry.link then
-    local insertLink = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
-    if insertLink and insertLink(entry.link) then
-      return
-    end
+  if IsModifiedClick("CHATLINK") and entry.link and InsertLink(entry.link) then
+    return
   end
   selectedKey = entry.key
   if provider then
@@ -100,9 +155,62 @@ local function UsesCrafted(entry)
   return false
 end
 
+local function AddAgeLine(age)
+  if not age then
+    return
+  end
+  local ageText = age == 0 and L["today"] or L["%s day(s) ago"]:format(age)
+  if age > 10 then
+    GameTooltip:AddLine(L["Price last seen %s"]:format(ageText), 1, 0.5, 0.25)
+  else
+    GameTooltip:AddLine(L["Price last seen %s"]:format(ageText), 0.6, 0.6, 0.6)
+  end
+end
+
+-- A row of a material tab: the item, then what it sells for and what yours are worth.
+local function MaterialOnEnter(self, entry)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  if entry.link then
+    GameTooltip:SetHyperlink(entry.link)
+  elseif GameTooltip.SetItemByID then
+    GameTooltip:SetItemByID(entry.itemID)
+  else
+    GameTooltip:SetText(entry.name, 1, 1, 1)
+  end
+  GameTooltip:AddLine(" ")
+  if entry.value then
+    GameTooltip:AddDoubleLine(L["AH value%s (after 5%% cut)"]:format(""), ns.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
+    AddAgeLine(entry.age)
+  else
+    GameTooltip:AddLine(L["No Auctionator price for this item"], 1, 0.5, 0.25)
+  end
+  if entry.vendor then
+    GameTooltip:AddDoubleLine(L["Sells to a vendor for"], ns.FormatMoney(entry.vendor), 1, 1, 1, 1, 1, 1)
+    if not entry.value or entry.vendor >= entry.value then
+      GameTooltip:AddLine(L["A vendor pays more than the auction house"], 1, 0.82, 0, true)
+    end
+  end
+  if entry.owned > 0 then
+    GameTooltip:AddDoubleLine(L["Owned"], entry.owned, 1, 1, 1, 1, 1, 1)
+    if entry.alts then
+      GameTooltip:AddLine("   |cff909090" .. L["on your other characters: %s"]:format(ns.AltText(entry.alts)) .. "|r",
+        1, 1, 1, true)
+    end
+    if entry.worth then
+      GameTooltip:AddDoubleLine(L["Worth"], ns.FormatMoney(entry.worth), 1, 1, 1, 1, 1, 1)
+    end
+  end
+  GameTooltip:AddLine(L["Shift-click to link"], 0.5, 0.5, 0.5)
+  GameTooltip:Show()
+end
+
 local function RowOnEnter(self)
   local entry = self.entry
   if not entry then
+    return
+  end
+  if entry.material then
+    MaterialOnEnter(self, entry)
     return
   end
 
@@ -162,14 +270,7 @@ local function RowOnEnter(self)
     GameTooltip:AddDoubleLine(L["AH value%s (after 5%% cut)"]:format(made), ns.FormatMoney(entry.value),
       1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(L["Profit"], ns.FormatMoney(entry.profit), 1, 1, 1, 1, 1, 1)
-    if entry.age then
-      local ageText = entry.age == 0 and L["today"] or L["%s day(s) ago"]:format(entry.age)
-      if entry.age > 10 then
-        GameTooltip:AddLine(L["Price last seen %s"]:format(ageText), 1, 0.5, 0.25)
-      else
-        GameTooltip:AddLine(L["Price last seen %s"]:format(ageText), 0.6, 0.6, 0.6)
-      end
-    end
+    AddAgeLine(entry.age)
   else
     GameTooltip:AddLine(L["No Auctionator price for the crafted item"], 1, 0.5, 0.25)
   end
@@ -297,7 +398,10 @@ local function Create()
   panel:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     self:SetUserPlaced(false)
-    if moved or ProfitSortDB.position then
+    if not dockParent then
+      local point, _, relativePoint, x, y = self:GetPoint(1)
+      ProfitSortDB.materialsPosition = {point, relativePoint, x, y}
+    elseif moved or ProfitSortDB.position then
       local point, _, relativePoint, x, y = self:GetPoint(1)
       ProfitSortDB.position = {point, relativePoint, x, y}
     else
@@ -316,7 +420,10 @@ local function Create()
   closeButton:SetPoint("RIGHT", -4, 0)
   closeButton:SetScript("OnClick", function()
     panel:Hide()
-    ProfitSortDB.shown = false
+    if provider then
+      ProfitSortDB.shown = false
+    end
+    standalone = false
     UI:UpdateVisibility()
   end)
 
@@ -344,18 +451,50 @@ local function Create()
   cooldownButton:SetScript("OnLeave", RowOnLeave)
   panel.cooldownButton = cooldownButton
 
-  -- Column headers (click to sort)
-  local x = LEFT
-  for _, column in ipairs(COLUMNS) do
+  -- Tabs: Recipes (needs a profession window), then each material kind by the game's own name.
+  local function MakeTab(key, label, tip)
+    local tab = ns.T.Button(panel, 60, TAB_HEIGHT, label)
+    tab:SetWidth(math.ceil(tab.label:GetStringWidth()) + 20)
+    tab.key = key
+    tab:SetMotionScriptsWhileDisabled(true)
+    tab:SetScript("OnClick", function()
+      ProfitSortDB.tab = key
+      UI:Refresh()
+    end)
+    tab:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(label, 1, 0.82, 0)
+      GameTooltip:AddLine(tip, 1, 1, 1, true)
+      if key == "recipes" and not provider then
+        GameTooltip:AddLine(L["Open a profession window to see its recipes."], 1, 0.5, 0.25, true)
+      end
+      GameTooltip:Show()
+    end)
+    tab:SetScript("OnLeave", RowOnLeave)
+    if #tabs == 0 then
+      tab:SetPoint("TOPLEFT", LEFT, TAB_Y)
+    else
+      tab:SetPoint("LEFT", tabs[#tabs], "RIGHT", 4, 0)
+    end
+    table.insert(tabs, tab)
+  end
+  MakeTab("recipes", L["Recipes"], L["The recipes of the open profession window, sorted by profit."])
+  for _, kind in ipairs(ns.Materials.KINDS) do
+    MakeTab(kind.key, ns.Materials.KindName(kind),
+      L["What each one sells for at the auction house and at a vendor, and what yours are worth. No crafting needed."])
+  end
+
+  -- Column headers (click to sort); placed per tab by ApplyColumns.
+  for _, column in ipairs(ALL_COLUMNS) do
     local header = CreateFrame("Button", nil, panel)
-    header:SetSize(column.width, 18)
-    header:SetPoint("TOPLEFT", x, HEADER_Y)
+    header:SetHeight(18)
     header.key = column.key
+    header.justify = column.justify
 
     local text = header:CreateFontString(nil, "OVERLAY")
     ns.T.Font(text, 10, ns.T.MUTED)
     text:SetJustifyH(column.justify)
-    text:SetText(column.label)
+    header.text = text
 
     local arrow = header:CreateTexture(nil, "OVERLAY")
     arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
@@ -364,7 +503,7 @@ local function Create()
       local indent = column.key == "name" and ICON_SPACE or 0
       text:SetPoint("TOPLEFT", indent, 0)
       text:SetPoint("BOTTOMRIGHT")
-      arrow:SetPoint("LEFT", header, "LEFT", indent + text:GetStringWidth() + 3, 0)
+      header.indent = indent
     else
       text:SetPoint("TOPLEFT")
       text:SetPoint("BOTTOMRIGHT", -12, 0)
@@ -382,8 +521,7 @@ local function Create()
       text:SetTextColor(ns.T.MUTED[1], ns.T.MUTED[2], ns.T.MUTED[3])
     end)
 
-    table.insert(headers, header)
-    x = x + column.width + COL_GAP
+    headers[column.key] = header
   end
 
   local divider = panel:CreateTexture(nil, "ARTWORK")
@@ -426,22 +564,13 @@ local function Create()
     row.icon:SetSize(16, 16)
     row.icon:SetPoint("LEFT", 0, 0)
 
-    row.cells = {}
-    local cellX = 0
-    for c, column in ipairs(COLUMNS) do
+    row.cells = {} -- one per column key; ApplyColumns places them for the open tab
+    for _, column in ipairs(ALL_COLUMNS) do
       local cell = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
       cell:SetJustifyH(column.justify)
       cell:SetWordWrap(false)
       cell:SetHeight(ROW_HEIGHT)
-      if c == 1 then
-        cell:SetPoint("LEFT", cellX + ICON_SPACE, 0)
-        cell:SetWidth(column.width - ICON_SPACE)
-      else
-        cell:SetPoint("LEFT", cellX, 0)
-        cell:SetWidth(column.width)
-      end
       row.cells[column.key] = cell
-      cellX = cellX + column.width + COL_GAP
     end
 
     row:SetScript("OnClick", RowOnClick)
@@ -478,6 +607,12 @@ local function Create()
     GameTooltip:Show()
   end)
   ownedCheck = owned
+
+  -- the material tabs' filter
+  local ownedOnly = CreateCheck(L["Owned only"], "materialsOwnedOnly",
+    L["Only show items in your bags and bank (and on your other characters when Owned free counts them)."])
+  ownedOnly:SetPoint("BOTTOMLEFT", 10, 9)
+  table.insert(materialControls, ownedOnly)
 
   minCheck = CreateCheck(L["Min profit"], "minProfitOn", MIN_TOOLTIP)
   minCheck:SetPoint("BOTTOMLEFT", 10, 9)
@@ -560,8 +695,13 @@ local function Create()
   shoppingButton:SetScript("OnLeave", RowOnLeave)
 
   status = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  status:SetPoint("RIGHT", shoppingButton, "LEFT", -8, 0)
+  -- left of the Shopping list button (116 wide, 12 from the edge), anchored to the panel: the material tabs hide the button
+  status:SetPoint("RIGHT", panel, "BOTTOMRIGHT", -136, 21)
   status:SetJustifyH("RIGHT")
+
+  for _, control in ipairs({craftable, priced, owned, minCheck, minBox, shoppingButton}) do
+    table.insert(recipeControls, control)
+  end
 
   -- Addon icon next to the profession window that reopens the panel
   toggle = CreateFrame("Button", "ProfitSortToggle", UIParent)
@@ -587,6 +727,107 @@ local function Create()
   toggle:Hide()
 end
 
+-- Place the headers and row cells of a column list (recipe or material columns); the others are hidden.
+local function ApplyColumns(columns)
+  if shownColumns == columns then
+    return
+  end
+  shownColumns = columns
+  local used = {}
+  local x = LEFT
+  for c, column in ipairs(columns) do
+    used[column.key] = true
+    local header = headers[column.key]
+    header:ClearAllPoints()
+    header:SetPoint("TOPLEFT", x, HEADER_Y)
+    header:SetWidth(column.width)
+    header.text:SetText(column.label)
+    if header.justify == "LEFT" then
+      header.arrow:ClearAllPoints()
+      header.arrow:SetPoint("LEFT", header, "LEFT", header.indent + header.text:GetStringWidth() + 3, 0)
+    end
+    header:Show()
+    for _, row in ipairs(rows) do
+      local cell = row.cells[column.key]
+      cell:ClearAllPoints()
+      if c == 1 then
+        cell:SetPoint("LEFT", x - LEFT + ICON_SPACE, 0)
+        cell:SetWidth(column.width - ICON_SPACE)
+      else
+        cell:SetPoint("LEFT", x - LEFT, 0)
+        cell:SetWidth(column.width)
+      end
+      cell:Show()
+    end
+    x = x + column.width + COL_GAP
+  end
+  for key, header in pairs(headers) do
+    if not used[key] then
+      header:Hide()
+      for _, row in ipairs(rows) do
+        row.cells[key]:Hide()
+      end
+    end
+  end
+end
+
+local function UpdateArrows(sortKey, ascending)
+  for key, header in pairs(headers) do
+    if key == sortKey then
+      if ascending then
+        header.arrow:SetTexCoord(0, 0.5625, 1, 0)
+      else
+        header.arrow:SetTexCoord(0, 0.5625, 0, 1)
+      end
+      header.arrow:Show()
+    else
+      header.arrow:Hide()
+    end
+  end
+end
+
+local OTHER_TAB = {0.82, 0.82, 0.82}
+
+-- The tab row and the footer for the open tab.
+local function ApplyTab(kind)
+  local open = kind and kind.key or "recipes"
+  for _, tab in ipairs(tabs) do
+    -- the open tab: gold and lit; the others light grey (Tylesser.lua greys a disabled one)
+    tab.textColor = tab.key == open and ns.T.GOLD or OTHER_TAB
+    tab:SetEnabled(tab.key ~= "recipes" or provider ~= nil)
+    local color = tab:IsEnabled() and tab.textColor or ns.T.GREY
+    tab.label:SetTextColor(color[1], color[2], color[3])
+    if tab.key == open then
+      tab:LockHighlight()
+    else
+      tab:UnlockHighlight()
+    end
+  end
+  for _, control in ipairs(recipeControls) do
+    control:SetShown(not kind)
+  end
+  for _, control in ipairs(materialControls) do
+    control:SetShown(kind ~= nil)
+  end
+  ApplyColumns(kind and MATERIAL_COLUMNS or COLUMNS)
+end
+
+local function UpdateMaterialRow(row, entry)
+  row.icon:SetTexture(entry.icon)
+  row.cells.name:SetText(entry.name)
+  local color = entry.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[entry.quality]
+  if color then
+    row.cells.name:SetTextColor(color.r, color.g, color.b)
+  else
+    row.cells.name:SetTextColor(1, 1, 1)
+  end
+  row.cells.value:SetText(ns.FormatMoney(entry.value))
+  row.cells.vendor:SetText(ns.FormatMoney(entry.vendor))
+  row.cells.owned:SetText(entry.owned > 0 and entry.owned or "")
+  row.cells.worth:SetText(entry.worth and ns.FormatMoney(entry.worth) or "")
+  row.selected:Hide()
+end
+
 function UI:UpdateRows()
   if not panel then
     return
@@ -597,7 +838,10 @@ function UI:UpdateRows()
   for i, row in ipairs(rows) do
     local entry = entries[offset + i]
     row.entry = entry
-    if entry then
+    if entry and entry.material then
+      UpdateMaterialRow(row, entry)
+      row:Show()
+    elseif entry then
       row.icon:SetTexture(entry.icon)
 
       local name = entry.name
@@ -634,8 +878,72 @@ function UI:UpdateRows()
   end
 end
 
+local Materials = ns.Materials
+
+-- While the game's item list is read (once per game build): the share read so far, then the full list.
+local function OnMaterialScan()
+  if not (panel and panel:IsShown() and CurrentKind()) then
+    return
+  end
+  local progress = Materials.Progress()
+  if progress then
+    status:SetText(L["Reading the game's item list... %d%%"]:format(math.floor(progress * 100)))
+  else
+    UI:Refresh()
+  end
+end
+
+local function RefreshMaterials(kind)
+  wipe(entries)
+  panel.title:SetText(L["Profit - %s"]:format(Materials.KindName(kind)))
+  UpdateArrows(ProfitSortDB.materialSort, ProfitSortDB.materialAscending)
+  if not Materials.Ready() then
+    Materials.Scan(OnMaterialScan)
+    if Materials.Progress() then
+      status:SetText(L["Reading the game's item list... %d%%"]:format(math.floor(Materials.Progress() * 100)))
+    else
+      status:SetText("")
+    end
+    UI:UpdateRows()
+    return
+  end
+  local all = Materials.Entries(kind)
+  local priced = 0
+  for _, entry in ipairs(all) do
+    entry.material = true
+    if entry.value then
+      priced = priced + 1
+    end
+    if not ProfitSortDB.materialsOwnedOnly or entry.owned > 0 then
+      table.insert(entries, entry)
+    end
+  end
+  Materials.Sort(entries, ProfitSortDB.materialSort, ProfitSortDB.materialAscending)
+  if priced == 0 then
+    status:SetText("|cffff8000" .. L["No AH prices yet - scan at the AH"] .. "|r")
+  else
+    status:SetText(L["%d/%d priced"]:format(priced, #all))
+  end
+  local ready = ns.ReadyCooldowns()
+  panel.cooldownButton.count:SetText(ready > 0 and ready or "")
+  UI:UpdateRows()
+end
+
+function UI:IsOpen()
+  return panel ~= nil and panel:IsShown()
+end
+
 function UI:Refresh()
-  if not (panel and provider and panel:IsShown()) then
+  if not (panel and panel:IsShown()) then
+    return
+  end
+  local kind = CurrentKind()
+  ApplyTab(kind)
+  if kind then
+    RefreshMaterials(kind)
+    return
+  end
+  if not provider then
     return
   end
 
@@ -686,18 +994,7 @@ function UI:Refresh()
     status:SetText(L["%d/%d priced"]:format(pricedCount, #all))
   end
 
-  for _, header in ipairs(headers) do
-    if header.key == ProfitSortDB.sortKey then
-      if ProfitSortDB.ascending then
-        header.arrow:SetTexCoord(0, 0.5625, 1, 0)
-      else
-        header.arrow:SetTexCoord(0, 0.5625, 0, 1)
-      end
-      header.arrow:Show()
-    else
-      header.arrow:Hide()
-    end
-  end
+  UpdateArrows(ProfitSortDB.sortKey, ProfitSortDB.ascending)
 
   local ready = ns.ReadyCooldowns()
   panel.cooldownButton.count:SetText(ready > 0 and ready or "")
@@ -719,17 +1016,36 @@ function UI:UpdateVisibility()
     return
   end
   local attached = provider ~= nil
-  panel:SetShown(attached and ProfitSortDB.shown)
+  panel:SetShown((attached and ProfitSortDB.shown) or (not attached and standalone))
   toggle:SetShown(attached and not ProfitSortDB.shown)
   if panel:IsShown() then
     self:Refresh()
   end
 end
 
+-- /psort without a profession window, and /psort herb / ore / cloth: the material tabs on their own.
+-- kindKey opens that tab (and keeps the panel open); without it the panel opens or closes.
+function UI:ShowMaterials(kindKey)
+  if not panel then
+    Create()
+  end
+  if kindKey then
+    ProfitSortDB.tab = kindKey
+  end
+  if provider then
+    ProfitSortDB.shown = kindKey and true or not ProfitSortDB.shown
+  else
+    standalone = kindKey and true or not standalone
+    ApplyPosition()
+  end
+  self:UpdateVisibility()
+end
+
 function UI:Attach(newProvider)
   if not panel then
     Create()
   end
+  standalone = false
   provider = newProvider
   dockParent = newProvider.GetFrame()
   selectedKey = nil

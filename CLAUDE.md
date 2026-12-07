@@ -35,7 +35,16 @@ Shared conventions, release steps and the game client are in the workspace file 
   the file. All three are kept on purpose: it is still unverified which one WoW Forever uses. Make or buy and the
   tooltip cache need `entry.itemID` (the product): TradeSkill reads it from `GetTradeSkillItemLink`, Craft from
   `GetCraftItemLink` (only item links; enchants have none), Professions from `GetRecipeOutputItemData` / `outputItemID`.
-- `UI.lua`: the docked panel (columns Cost, AH Value, Profit, Margin, Per Skill; sort on header click; filters).
+- `Materials.lua` (2026-12-07, a CurseForge player's request: herb profit without crafting): the Herb, Metal & Stone
+  and Cloth tabs. No shipped item list: `C_Item.GetItemInfoInstant` over item IDs 1..`M.SCAN_LAST` (500000; Forever's
+  items reach ~290000), `M.SCAN_STEP` a frame, class Trade Goods (7) and subclasses 9 / 7 / 5, saved once per game
+  build in `ProfitSortDB.materialIDs`. Rows only for items with an Auctionator price or owned (the item data has unused
+  items). Tab names come from `GetItemSubClassInfo` (the client's language). Subclass numbers are not in Blizzard's
+  generated docs: if a tab shows a wrong name in game, the number is wrong.
+- `UI.lua`: the docked panel (columns Cost, AH Value, Profit, Margin, Per Skill; sort on header click; filters). A tab
+  row (Recipes + the material kinds, `ProfitSortDB.tab`); headers and row cells exist for every column key and
+  `ApplyColumns` lays out the recipe or material set. Without a profession window `/psort` opens the panel on its own
+  (`UI:ShowMaterials`, material tabs only, place in `materialsPosition`).
 - `Events.lua`: event wiring, refresh after Auctionator scans and bag changes, slash commands `/psort` and `/profitsort`
   (`reset`, `flips`, `cooldowns` / `cd`, `options`).
 - `Vendor.lua`: flip finder at vendors (green border, "+profit", tooltip line). It works alongside VendorSearch's

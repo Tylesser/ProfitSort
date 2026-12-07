@@ -19,6 +19,12 @@ ns.defaults = {
   craftReagents = true, -- make or buy: craft a reagent when that is cheaper
   itemTooltips = true, -- profit line in the tooltips of items you can craft
   ownedAlts = false, -- Owned free also counts your other characters' reagents (Syndicator)
+  tab = "recipes", -- the panel's open tab: "recipes" or a material kind (Materials.lua: herb, ore, cloth)
+  materialSort = "value", -- the material tabs' sort column
+  materialAscending = false,
+  materialsOwnedOnly = false, -- the material tabs list only items you own
+  -- materialsPosition: where the panel stands when opened without a profession window (/psort)
+  -- materialIDs = { build, done, [subclass] = { itemID, ... } }: the game's item list, read once per build
   cooldownNote = true, -- a chat line when a crafting cooldown of this character is ready (Cooldowns.lua)
   -- cooldowns = { ["Name-Realm"] = { name, class, recipes = { [recipe name] = { readyAt, prof, icon, charges,
   --   maxCharges, told } } } }: crafting cooldowns seen in the profession window, account-wide (Cooldowns.lua)

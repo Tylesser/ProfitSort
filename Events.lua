@@ -20,7 +20,8 @@ end
 
 local refreshPending = false
 function ns.RequestRefresh()
-  if refreshPending or not active then
+  -- the panel also lists materials without a profession window (/psort)
+  if refreshPending or not (active or ns.UI:IsOpen()) then
     return
   end
   refreshPending = true
@@ -28,8 +29,8 @@ function ns.RequestRefresh()
     refreshPending = false
     if active then
       ns.RecordCooldowns(active)
-      ns.UI:Refresh()
     end
+    ns.UI:Refresh()
   end)
 end
 
@@ -180,6 +181,12 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
   end
 end)
 
+local MATERIAL_COMMANDS = {
+  herb = "herb", herbs = "herb",
+  ore = "ore", ores = "ore", metal = "ore",
+  cloth = "cloth", cloths = "cloth",
+}
+
 SLASH_PROFITSORT1 = "/profitsort"
 SLASH_PROFITSORT2 = "/psort"
 SlashCmdList.PROFITSORT = function(msg)
@@ -207,9 +214,16 @@ SlashCmdList.PROFITSORT = function(msg)
       .. L["vendor flip marks %s."]:format(ProfitSortDB.vendorFlips and L["on"] or L["off"]))
     return
   end
-  ProfitSortDB.shown = not ProfitSortDB.shown
-  ns.UI:UpdateVisibility()
-  if not active then
-    print("|cffffd700Tylesser - Auctionator Profit Sort|r: " .. L["open a profession window to see the profit list."])
+  -- /psort herb, /psort ore, /psort cloth: that material tab
+  local kind = MATERIAL_COMMANDS[msg]
+  if kind then
+    ns.UI:ShowMaterials(kind)
+    return
+  end
+  if active then
+    ProfitSortDB.shown = not ProfitSortDB.shown
+    ns.UI:UpdateVisibility()
+  else
+    ns.UI:ShowMaterials() -- no profession window: the material tabs on their own
   end
 end

@@ -21,6 +21,7 @@ A World of Warcraft addon that lists your profession recipes sorted by **profit*
 - **Crafting cooldowns**: the clock on the panel lists the cooldowns (transmutes and the like) of all your characters and when each is ready again. A recipe shows up once you have used it with its profession window open. A chat line tells you when one of this character's cooldowns is over (you can turn it off).
 - **Profit in item tooltips**: items you can craft show their profit, like "Profit Sort: +2g 10s profit (cost 1g 80s)". The value follows the current auction price; the reagent cost is from your last time in that profession window.
 - Make or buy and the tooltip line only know the recipes the profession window lists: a search or filter in that window leaves the hidden recipes out.
+- **Herbs, ores and cloth** (no crafting needed): the Herb, Metal & Stone and Cloth tabs list every one with an auction price or in your bags: **AH Value** (after the 5% cut), **Vendor** (what a vendor pays), **Owned** and **Worth** (what yours fetch at the better of the two). Sort by any column; **Owned only** shows just yours. Open them without a profession window with `/psort`. The tab names are the game's own; the first time (and after a game patch) the addon reads the game's item list, which takes a moment.
 - **Vendor flip finder**: at any vendor, items worth at least 10% and 1 silver more on the auction house (after the 5% cut) get a green border, a "+profit" label and a tooltip line.
 - Filters: **Craftable now** and **Has AH price**.
 - **Min profit**: hide every recipe that loses money or earns less than the amount you type per craft (like `1s`, `50s` or `1g 50s`; a plain number is silver). Sort by Profit and the list ends where the profit stops.
@@ -35,11 +36,12 @@ A World of Warcraft addon that lists your profession recipes sorted by **profit*
 
 ## Usage
 
-Open any profession. The panel appears on the right of the profession window.
+Open any profession. The panel appears on the right of the profession window. Its tabs switch between the profession's recipes and herbs, metal & stone and cloth.
 
 | Command | Action |
 | --- | --- |
-| `/psort` or `/profitsort` | Show or hide the panel |
+| `/psort` or `/profitsort` | Show or hide the panel (without a profession window: the herb, ore and cloth tabs) |
+| `/psort herb`, `/psort ore`, `/psort cloth` | Open that tab |
 | `/psort reset` | Dock the panel next to the profession window again after you moved it |
 | `/psort flips` | Turn the vendor flip marks off or on |
 | `/psort cooldowns` | List the crafting cooldowns of all your characters |
