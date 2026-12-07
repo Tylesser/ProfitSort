@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0
+
+- Profit Sort's panel and the Tylesser settings window work with a controller in gamepad mode: the panel beside the profession window joins it (switch to it with the triggers) without taking the controller, and B closes a window.
+
 ## 1.11.1
 
 - Tylesser settings window: the addon list is narrower: each addon is a small square icon tile, three to a row; an addon with sub-pages (Buff Tracker's Party buffs and Dispels, ...) has a +/- in its tile's corner that shows or hides them.

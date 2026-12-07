@@ -306,7 +306,7 @@ local function Create()
     moved = nil
   end)
   panel:Hide()
-  ns.T.Scalable(panel, "panel", ProfitSortDB.panelScale) -- Alt + drag a corner: bigger or smaller
+  ns.T.Scalable(panel, "panel", ProfitSortDB.panelScale, { gamepad = "side" }) -- Alt + drag a corner: bigger or smaller
 
   ns.T.Stone(panel)
   local titleBar = ns.T.TitleBar(panel, "Profit Sort")
