@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Material tabs (2026-12-07, a player's request on CurseForge: profit from herbs without crafting anything).
--- Herbs, metal & stone and cloth: what each sells for at the auction house (after the 5% cut) and at a vendor,
+-- Herbs, metal & stone, cloth and leather: what each sells for at the auction house (after the 5% cut) and at a vendor,
 -- how many you own and what they are worth. No item list ships with the addon: the game's own item data is read
 -- once per game build with GetItemInfoInstant (class Trade Goods, the subclasses below), a few thousand IDs a
 -- frame, and kept in ProfitSortDB.materialIDs. Only items with an Auctionator price or in your bags are listed,
@@ -16,6 +16,7 @@ M.KINDS = {
   { key = "herb", subclass = 9 },
   { key = "ore", subclass = 7 }, -- Metal & Stone: ores, bars and stones
   { key = "cloth", subclass = 5 },
+  { key = "leather", subclass = 6 }, -- leather and hides (2026-12-08, the user's request)
 }
 M.byKey = {}
 for _, kind in ipairs(M.KINDS) do

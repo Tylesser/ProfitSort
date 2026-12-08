@@ -23,7 +23,7 @@ local COLUMNS = {
   {key = "skillCost", label = L["Per Skill"], width = 60, justify = "RIGHT"},
 }
 
--- The material tabs (herbs, metal & stone, cloth): the same width as the recipe columns.
+-- The material tabs (herbs, metal & stone, cloth, leather): the same width as the recipe columns.
 local MATERIAL_COLUMNS = {
   {key = "name", label = L["Item"], width = 220, justify = "LEFT"},
   {key = "value", label = L["AH Value"], width = 66, justify = "RIGHT"},

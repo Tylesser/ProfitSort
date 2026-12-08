@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- New Leather tab next to Herb, Metal & Stone and Cloth: every leather and hide with an auction price or in your bags, with what it sells for and what yours are worth. `/psort leather` opens it straight away.
+
 ## 1.13.0
 
 - New Herb, Metal & Stone and Cloth tabs on the profit list: every herb, ore, bar, stone and cloth with an auction price or in your bags, with what it sells for at the auction house (after the 5% cut) and at a vendor, how many you own and what they are worth. No crafting needed: `/psort` opens them without a profession window, `/psort herb`, `/psort ore` and `/psort cloth` open a tab straight away. The first time (and after a game patch) the addon reads the game's item list, which takes a moment.
