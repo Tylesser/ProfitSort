@@ -316,10 +316,18 @@ ns.Providers.Professions = {
       return entries
     end
 
-    local recipeIDs = (C_TradeSkillUI.GetFilteredRecipeIDs and C_TradeSkillUI.GetFilteredRecipeIDs())
-      or C_TradeSkillUI.GetAllRecipeIDs()
+    -- every learned recipe; the ones the window's own search or filters hide are marked (visible = false), so the
+    -- panel can say how many it leaves out (2026-12-09: a player missed a potion the window's filter hid)
+    local shown
+    local filtered = C_TradeSkillUI.GetFilteredRecipeIDs and C_TradeSkillUI.GetFilteredRecipeIDs()
+    if filtered then
+      shown = {}
+      for _, recipeID in ipairs(filtered) do
+        shown[recipeID] = true
+      end
+    end
 
-    for _, recipeID in ipairs(recipeIDs or {}) do
+    for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
       local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
       if info and info.learned and not info.isDummyRecipe and not info.isGatheringRecipe
         and not info.isRecraft and not info.isSalvageRecipe then
@@ -342,6 +350,7 @@ ns.Providers.Professions = {
             color = ModernColor(info.relativeDifficulty),
             difficulty = ModernDifficulty(info.relativeDifficulty),
             skillUps = (info.numSkillUps and info.numSkillUps > 1) and info.numSkillUps or 1,
+            visible = not shown or shown[recipeID] == true,
             reagents = {},
           }
 

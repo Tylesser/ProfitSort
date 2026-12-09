@@ -58,6 +58,9 @@ local panel, scrollFrame, toggle, status, shoppingButton, ownedCheck
 local ownedApplied = 0 -- recipes in the list whose cost Owned free lowered
 local minCheck, minBox
 local minHidden, minTotal = 0, 0 -- recipes Min profit hides, of all recipes the other filters keep
+-- recipes left out of the list, per reason (the status line says how many, its tooltip why; 2026-12-09, a player
+-- on CurseForge: "the fire protection potion doesn't show up, but I can still craft it")
+local hiddenBy = nil
 local rows, headers = {}, {}
 local entries = {}
 local provider, dockParent
@@ -698,6 +701,27 @@ local function Create()
   -- left of the Shopping list button (116 wide, 12 from the edge), anchored to the panel: the material tabs hide the button
   status:SetPoint("RIGHT", panel, "BOTTOMRIGHT", -136, 21)
   status:SetJustifyH("RIGHT")
+  -- hovering the status line: which filters hide how many recipes
+  local statusHover = CreateFrame("Frame", nil, panel)
+  statusHover:SetAllPoints(status)
+  statusHover:EnableMouse(true)
+  statusHover:SetScript("OnEnter", function(self)
+    if not (hiddenBy and hiddenBy.total > 0 and not CurrentKind()) then
+      return
+    end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["Recipes your filters hide"])
+    for _, reason in ipairs({ { "window", L["The profession window's search or filters"] }, { "craftable", L["Craftable now"] },
+      { "priced", L["Has AH price"] }, { "min", L["Min profit"] } }) do
+      if hiddenBy[reason[1]] > 0 then
+        GameTooltip:AddDoubleLine(reason[2], hiddenBy[reason[1]], 1, 1, 1, 1, 0.82, 0)
+      end
+    end
+    GameTooltip:Show()
+  end)
+  statusHover:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
 
   for _, control in ipairs({craftable, priced, owned, minCheck, minBox, shoppingButton}) do
     table.insert(recipeControls, control)
@@ -952,25 +976,33 @@ function UI:Refresh()
   local pricedCount = 0
   local crafts = ProfitSortDB.craftReagents and ns.BuildCraftIndex(all) or nil
   minHidden, minTotal = 0, 0
+  hiddenBy = { window = 0, craftable = 0, priced = 0, min = 0, total = 0 }
   for _, entry in ipairs(all) do
     ns.Evaluate(entry, ProfitSortDB.ownedFree, crafts)
     if entry.unitAH then
       pricedCount = pricedCount + 1
     end
-    local keep = true
-    if ProfitSortDB.craftableOnly and entry.numAvailable <= 0 then
-      keep = false
+    local keep, why = true, nil
+    if entry.visible == false then
+      keep, why = false, "window"
     end
-    if ProfitSortDB.hideUnpriced and entry.value == nil then
-      keep = false
+    if keep and ProfitSortDB.craftableOnly and entry.numAvailable <= 0 then
+      keep, why = false, "craftable"
+    end
+    if keep and ProfitSortDB.hideUnpriced and entry.value == nil then
+      keep, why = false, "priced"
     end
     if keep then
       minTotal = minTotal + 1
       local profit = entry.profit
       if ProfitSortDB.minProfitOn and not (profit and profit > 0 and profit >= ProfitSortDB.minProfit) then
-        keep = false
+        keep, why = false, "min"
         minHidden = minHidden + 1
       end
+    end
+    if why then
+      hiddenBy[why] = hiddenBy[why] + 1
+      hiddenBy.total = hiddenBy.total + 1
     end
     if keep then
       table.insert(entries, entry)
@@ -992,6 +1024,9 @@ function UI:Refresh()
     status:SetText("|cffff8000" .. L["No AH prices yet - scan at the AH"] .. "|r")
   else
     status:SetText(L["%d/%d priced"]:format(pricedCount, #all))
+  end
+  if hiddenBy.total > 0 then
+    status:SetText(status:GetText() .. "  |cffffd100" .. L["%d hidden"]:format(hiddenBy.total) .. "|r")
   end
 
   UpdateArrows(ProfitSortDB.sortKey, ProfitSortDB.ascending)

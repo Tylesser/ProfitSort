@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0
+
+- The status line says how many recipes your filters hide ("3 hidden"); point at it to see which filter (the profession window's own search or filters, Craftable now, Has AH price, Min profit) hides how many. A recipe you can craft but don't see is most often hidden by one of them.
+
 ## 1.14.0
 
 - New Leather tab next to Herb, Metal & Stone and Cloth: every leather and hide with an auction price or in your bags, with what it sells for and what yours are worth. `/psort leather` opens it straight away.
