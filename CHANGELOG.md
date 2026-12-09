@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+
+- Themes: pick one of eight looks (Runestone, Hearthwood, Classic, Slate, Dusk, Obsidian, Onyx, Bronze) with **Theme** at the top of the Tylesser settings window. One theme for every Tylesser addon, the same as Codex's when Codex is installed; it shows after a reload.
+
 ## 1.15.0
 
 - The status line says how many recipes your filters hide ("3 hidden"); point at it to see which filter (the profession window's own search or filters, Craftable now, Has AH price, Min profit) hides how many. A recipe you can craft but don't see is most often hidden by one of them.

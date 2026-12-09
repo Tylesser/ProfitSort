@@ -4,7 +4,7 @@
 ## Author: Tylesser
 ## Version: @project-version@
 ## RequiredDeps: Auctionator
-## SavedVariables: ProfitSortDB
+## SavedVariables: ProfitSortDB, TylesserTheme
 ## SavedVariablesPerCharacter: ProfitSortCharDB
 ## IconTexture: Interface\AddOns\ProfitSort\Media\Icon
 ## X-License: MIT
