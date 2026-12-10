@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0
+
+- **Raid** filter (Forever's raids are open): only recipes that make raid supplies, such as flasks, elixirs, protection and other potions, food that makes you well fed, weapon stones and oils, armor kits, bombs, bandages, and gear with fire resistance for Onyxia's Lair. Their rows also say so in the tooltip.
+- The Tylesser settings window lists the addons in one column, each with its icon and name.
+
 ## 1.16.0
 
 - Themes: pick one of eight looks (Runestone, Hearthwood, Classic, Slate, Dusk, Obsidian, Onyx, Bronze) with **Theme** at the top of the Tylesser settings window. One theme for every Tylesser addon, the same as Codex's when Codex is installed; it shows after a reload.

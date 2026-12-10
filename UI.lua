@@ -226,6 +226,10 @@ local function RowOnEnter(self)
     GameTooltip:SetText(entry.name, 1, 1, 1)
   end
 
+  local raid = ns.RaidKind(entry.itemID)
+  if raid then
+    GameTooltip:AddLine(raid == 2 and L["Raid supplies: fire resistance"] or L["Raid supplies"], 1, 0.5, 0.25)
+  end
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine(L["Reagents"], 1, 0.82, 0)
   for _, reagent in ipairs(entry.reagents) do
@@ -316,6 +320,7 @@ local function UsesOwned(entry)
 end
 
 local OWNED_TOOLTIP = L["Count reagents already in your bags and bank as free, so Cost and Profit show what crafting from your own stock earns."]
+local RAID_TOOLTIP = L["Only recipes that make raid supplies: flasks, elixirs, potions, food that makes you well fed, weapon stones and oils, armor kits, bombs, bandages, and gear with fire resistance."]
 
 -- "Owned free (12)": how many recipes in the list it applies to.
 local function UpdateOwnedLabel()
@@ -611,6 +616,9 @@ local function Create()
   end)
   ownedCheck = owned
 
+  local raid = CreateCheck(L["Raid"], "raidOnly", RAID_TOOLTIP)
+  raid:SetPoint("LEFT", owned.label, "RIGHT", 12, 0)
+
   -- the material tabs' filter
   local ownedOnly = CreateCheck(L["Owned only"], "materialsOwnedOnly",
     L["Only show items in your bags and bank (and on your other characters when Owned free counts them)."])
@@ -712,7 +720,7 @@ local function Create()
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(L["Recipes your filters hide"])
     for _, reason in ipairs({ { "window", L["The profession window's search or filters"] }, { "craftable", L["Craftable now"] },
-      { "priced", L["Has AH price"] }, { "min", L["Min profit"] } }) do
+      { "priced", L["Has AH price"] }, { "raid", L["Raid"] }, { "min", L["Min profit"] } }) do
       if hiddenBy[reason[1]] > 0 then
         GameTooltip:AddDoubleLine(reason[2], hiddenBy[reason[1]], 1, 1, 1, 1, 0.82, 0)
       end
@@ -723,7 +731,7 @@ local function Create()
     GameTooltip:Hide()
   end)
 
-  for _, control in ipairs({craftable, priced, owned, minCheck, minBox, shoppingButton}) do
+  for _, control in ipairs({craftable, priced, owned, raid, minCheck, minBox, shoppingButton}) do
     table.insert(recipeControls, control)
   end
 
@@ -976,7 +984,7 @@ function UI:Refresh()
   local pricedCount = 0
   local crafts = ProfitSortDB.craftReagents and ns.BuildCraftIndex(all) or nil
   minHidden, minTotal = 0, 0
-  hiddenBy = { window = 0, craftable = 0, priced = 0, min = 0, total = 0 }
+  hiddenBy = { window = 0, craftable = 0, priced = 0, raid = 0, min = 0, total = 0 }
   for _, entry in ipairs(all) do
     ns.Evaluate(entry, ProfitSortDB.ownedFree, crafts)
     if entry.unitAH then
@@ -991,6 +999,9 @@ function UI:Refresh()
     end
     if keep and ProfitSortDB.hideUnpriced and entry.value == nil then
       keep, why = false, "priced"
+    end
+    if keep and ProfitSortDB.raidOnly and not ns.RaidKind(entry.itemID) then
+      keep, why = false, "raid"
     end
     if keep then
       minTotal = minTotal + 1
