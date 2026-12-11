@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.0
+
+- New **Darkmoon** tab (`/psort darkmoon`): each Darkmoon Faire deck's auction price against its eight cards, the cards you have, what the missing ones cost, and the trinket the Faire gives for it (Blizzard made the decks work on 2026-12-09).
+
 ## 1.17.0
 
 - **Raid** filter (Forever's raids are open): only recipes that make raid supplies, such as flasks, elixirs, protection and other potions, food that makes you well fed, weapon stones and oils, armor kits, bombs, bandages, and gear with fire resistance for Onyxia's Lair. Their rows also say so in the tooltip.

@@ -41,12 +41,18 @@ Shared conventions, release steps and the game client are in the workspace file 
   build in `ProfitSortDB.materialIDs`. Rows only for items with an Auctionator price or owned (the item data has unused
   items). Tab names come from `GetItemSubClassInfo` (the client's language). Subclass numbers are not in Blizzard's
   generated docs: if a tab shows a wrong name in game, the number is wrong.
+- `Darkmoon.lua` (2026-12-11, after Blizzard's 2026-12-09 hotfix made Forever's Darkmoon decks work): the Darkmoon
+  tab. Ships only item IDs (`D.DECKS`: deck, its eight cards Ace-Eight, the trinket the deck's Faire quest gives;
+  sources in the workspace `tools/data/README.md`); names, icons and links from the game. Registers
+  `Materials.byKey.darkmoon` (a kind with its own `label`, not in `KINDS`, so the item-list scan skips it).
+  `D.Entries()`: per deck value (after the cut), cards (all eight at AH prices), gain, have, missing (+ partial
+  flags), decks owned, card list, trinket. Twin: Codex `Modules/Professions/Darkmoon.lua`.
 - `UI.lua`: the docked panel (columns Cost, AH Value, Profit, Margin, Per Skill; sort on header click; filters). A tab
   row (Recipes + the material kinds, `ProfitSortDB.tab`); headers and row cells exist for every column key and
   `ApplyColumns` lays out the recipe or material set. Without a profession window `/psort` opens the panel on its own
   (`UI:ShowMaterials`, material tabs only, place in `materialsPosition`).
 - `Events.lua`: event wiring, refresh after Auctionator scans and bag changes, slash commands `/psort` and `/profitsort`
-  (`reset`, `flips`, `cooldowns` / `cd`, `options`).
+  (`reset`, `flips`, `cooldowns` / `cd`, `options`, the tab words `herb` / `ore` / `cloth` / `leather` / `darkmoon`).
 - `Vendor.lua`: flip finder at vendors (green border, "+profit", tooltip line). It works alongside VendorSearch's
   filtering, so test the two together. It lives here, not in VendorSearch: the user wants all AH-price features in ProfitSort.
 - `Tooltip.lua`: profit line in item tooltips ("Profit Sort: +2g 10s profit (cost 1g 80s)") for items a scanned recipe

@@ -186,6 +186,7 @@ local MATERIAL_COMMANDS = {
   ore = "ore", ores = "ore", metal = "ore",
   cloth = "cloth", cloths = "cloth",
   leather = "leather", leathers = "leather",
+  darkmoon = "darkmoon", decks = "darkmoon", deck = "darkmoon", -- the Darkmoon decks (Darkmoon.lua)
 }
 
 SLASH_PROFITSORT1 = "/profitsort"
@@ -215,7 +216,7 @@ SlashCmdList.PROFITSORT = function(msg)
       .. L["vendor flip marks %s."]:format(ProfitSortDB.vendorFlips and L["on"] or L["off"]))
     return
   end
-  -- /psort herb, /psort ore, /psort cloth, /psort leather: that material tab
+  -- /psort herb, /psort ore, /psort cloth, /psort leather, /psort darkmoon: that tab
   local kind = MATERIAL_COMMANDS[msg]
   if kind then
     ns.UI:ShowMaterials(kind)
