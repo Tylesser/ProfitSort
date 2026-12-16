@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.1
+
+- Marked as up to date for retail 12.1.7 and Titan Classic 3.80.2.
+
 ## 1.18.0
 
 - New **Darkmoon** tab (`/psort darkmoon`): each Darkmoon Faire deck's auction price against its eight cards, the cards you have, what the missing ones cost, and the trinket the Faire gives for it (Blizzard made the decks work on 2026-12-09).
