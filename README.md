@@ -14,6 +14,10 @@ A World of Warcraft addon that lists your profession recipes sorted by **profit*
   - **AH Value**: auction price × average amount made × 0.95 (the auction house cut).
   - **Profit** and **Margin** (profit as a percentage of cost).
 - Click a column header to sort; click again to reverse the order.
+- **Profit on the profession window's own rows**: each recipe in the game's recipe list gets a small green or red tag like `+12g` or `-35s` (you can turn it off).
+- **Vendor** box: value crafted items at what a vendor pays for them instead of their auction price. The list, its sort and the row tags follow it; it works without auction prices.
+- **Profit at the trainer** (WoW Forever): at a profession trainer, each recipe shows what one craft earns and how many crafts pay back the training cost (also in its tooltip).
+- **Leveling route** (WoW Forever: it uses Forever's recipe data): the map button on the panel (or `/psort route`) shows the cheapest way from your skill to a target (25 points up by default, or type one): steps like "12 x Minor Healing Potion, 1-15, ~1g 20s", recipes to learn at a trainer marked with their cost, the total, and a **Shopping list** button that queues every craft and puts the reagents on the Auctionator list. Skill-up chances are estimates (certain while orange, then falling to nothing at grey).
 - **Per Skill**: estimated cost per skill point (orange 100%, yellow ~75%, green ~25% chance). Sort by it to level a profession cheaply.
 - **Owned free** option: count reagents already in your bags and bank as free. While it's on, the box shows how many recipes in the list it lowers the cost of, like "Owned free (12)".
 - **Craft queue + shopping list**: right-click recipes to queue crafts, then **Shopping list** creates an Auctionator shopping list of the reagents you still need. A reagent that is cheaper to craft is replaced by what crafting it takes (its own reagents, minus what you own); the button's tooltip lists what to craft first.
@@ -46,12 +50,13 @@ Open any profession. The panel appears on the right of the profession window. It
 | `/psort reset` | Dock the panel next to the profession window again after you moved it |
 | `/psort flips` | Turn the vendor flip marks off or on |
 | `/psort cooldowns` | List the crafting cooldowns of all your characters |
+| `/psort route` | Open the leveling route |
 | `/psort options` | Open the options page (also Esc > Options > AddOns > Tylesser) |
 | `/psort feedback` | Get the link to report a bug or suggest an idea |
 
 When the panel is closed, click the addon icon next to the profession window to open it again.
 
-The options page (`/psort options`, Esc > Options > AddOns > Tylesser, or Profit Sort in the addon compartment by the minimap) turns the vendor flip marks, crafting cheaper reagents, the item tooltip line, counting your other characters' reagents and the cooldown chat line on or off.
+The options page (`/psort options`, Esc > Options > AddOns > Tylesser, or Profit Sort in the addon compartment by the minimap) turns the vendor flip marks, crafting cheaper reagents, the item tooltip line, counting your other characters' reagents, the profession window's profit tags, the trainer's profit marks, vendor values and the cooldown chat line on or off.
 
 Languages: English, German, French, Spanish (Spain and Mexico), Russian and Brazilian Portuguese, following your game client.
 

@@ -20,8 +20,9 @@ end
 
 local refreshPending = false
 function ns.RequestRefresh()
-  -- the panel also lists materials without a profession window (/psort)
-  if refreshPending or not (active or ns.UI:IsOpen()) then
+  ns.RowTags.Invalidate() -- the profession window's row tags (RowTags.lua)
+  -- the panel also lists materials without a profession window (/psort); the route window stands alone
+  if refreshPending or not (active or ns.UI:IsOpen() or ns.RouteWindow.IsShown()) then
     return
   end
   refreshPending = true
@@ -31,6 +32,7 @@ function ns.RequestRefresh()
       ns.RecordCooldowns(active)
     end
     ns.UI:Refresh()
+    ns.RouteWindow.Refresh()
   end)
 end
 
@@ -158,6 +160,7 @@ local refreshEvents = {
   "CRAFT_UPDATE",
   "BAG_UPDATE_DELAYED",
   "GET_ITEM_INFO_RECEIVED",
+  "SKILL_LINES_CHANGED", -- a skill point (the route window)
 }
 
 -- Some events only exist on some clients; registering an unknown one errors.
@@ -204,6 +207,10 @@ SlashCmdList.PROFITSORT = function(msg)
   end
   if msg == "feedback" then
     ns.T.ShowFeedback()
+    return
+  end
+  if msg == "route" or msg == "level" or msg == "leveling" then
+    ns.RouteWindow.Toggle() -- the leveling route (RouteWindow.lua)
     return
   end
   if msg == "cooldowns" or msg == "cd" then

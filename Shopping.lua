@@ -75,6 +75,7 @@ end
 
 function ns.ClearQueue()
   ProfitSortDB.queue = {}
+  ProfitSortDB.routeQueued = nil -- (the leveling route's share of the queue, Route.lua)
 end
 
 -- Reagents to buy for every queued craft. What you own (bags and bank) is used first; a reagent that make or

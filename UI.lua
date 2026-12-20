@@ -68,6 +68,7 @@ local PANEL_HEIGHT = -ROWS_Y + NUM_ROWS * ROW_HEIGHT + 40 + FILTER_ROW
 local panel, scrollFrame, toggle, status, shoppingButton, ownedCheck
 local ownedApplied = 0 -- recipes in the list whose cost Owned free lowered
 local minCheck, minBox
+local vendorCheck -- the Vendor box: follows the option (Options.lua) on every refresh
 local minHidden, minTotal = 0, 0 -- recipes Min profit hides, of all recipes the other filters keep
 -- recipes left out of the list, per reason (the status line says how many, its tooltip why; 2026-12-09, a player
 -- on CurseForge: "the fire protection potion doesn't show up, but I can still craft it")
@@ -361,7 +362,15 @@ local function RowOnEnter(self)
   if UsesCrafted(entry) then
     GameTooltip:AddLine(L["Includes reagents you craft because that is cheaper than buying them"], 0.6, 0.6, 0.6, true)
   end
-  if entry.unitAH then
+  if entry.valueSource == "vendor" then
+    -- vendor mode: what a vendor pays for what one craft makes
+    if entry.value then
+      GameTooltip:AddDoubleLine(L["Vendor value"], ns.FormatMoney(entry.value), 1, 1, 1, 1, 1, 1)
+      GameTooltip:AddDoubleLine(L["Profit"], ns.FormatMoney(entry.profit), 1, 1, 1, 1, 1, 1)
+    else
+      GameTooltip:AddLine(L["A vendor doesn't buy the crafted item"], 1, 0.5, 0.25)
+    end
+  elseif entry.unitAH then
     local made = entry.numMade ~= 1 and (" x%g"):format(entry.numMade) or ""
     GameTooltip:AddDoubleLine(L["AH value%s (after 5%% cut)"]:format(made), ns.FormatMoney(entry.value),
       1, 1, 1, 1, 1, 1)
@@ -409,6 +418,7 @@ local function UsesOwned(entry)
 end
 
 local OWNED_TOOLTIP = L["Count reagents already in your bags and bank as free, so Cost and Profit show what crafting from your own stock earns."]
+local VENDOR_TOOLTIP = L["Value crafted items at what a vendor pays for them instead of their auction price. The list, its sort and the profession window's profit tags follow it."]
 local RAID_TOOLTIP = L["Only recipes that make raid supplies: flasks, elixirs, potions, food that makes you well fed, weapon stones and oils, armor kits, bombs, bandages, and gear with fire resistance."]
 
 -- "Owned free (12)": how many recipes in the list it applies to.
@@ -547,6 +557,29 @@ local function Create()
   end)
   cooldownButton:SetScript("OnLeave", RowOnLeave)
   panel.cooldownButton = cooldownButton
+
+  -- The leveling route (RouteWindow.lua): the cheapest way to raise a profession's skill.
+  local routeButton = CreateFrame("Button", nil, titleBar)
+  routeButton:SetSize(20, 20)
+  routeButton:SetPoint("RIGHT", cooldownButton, "LEFT", -6, 0)
+  routeButton.icon = routeButton:CreateTexture(nil, "ARTWORK")
+  routeButton.icon:SetAllPoints()
+  routeButton.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+  routeButton.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  routeButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  routeButton:SetScript("OnClick", function()
+    ns.RouteWindow.Toggle()
+  end)
+  routeButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(L["Leveling route"], 1, 0.82, 0)
+    GameTooltip:AddLine(L["The cheapest way to raise a profession's skill with recipes you know or can learn at a trainer."], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Click to open (also /psort route)."], 0.5, 0.5, 0.5, true)
+    GameTooltip:Show()
+  end)
+  routeButton:SetScript("OnLeave", RowOnLeave)
+  routeButton:SetShown(ns.Route ~= nil and ns.Route.Available()) -- WoW Forever's recipe data only
+  panel.routeButton = routeButton
 
   -- Tabs: Recipes (needs a profession window), then each material kind by the game's own name.
   local function MakeTab(key, label, tip)
@@ -715,6 +748,16 @@ local function Create()
   local raid = CreateCheck(L["Raid"], "raidOnly", RAID_TOOLTIP)
   raid:SetPoint("LEFT", owned.label, "RIGHT", 12, 0)
 
+  -- Vendor mode: value = what a vendor pays (the game's sell price) instead of the auction house
+  local vendorMode = CreateCheck(L["Vendor"], "vendorMode", VENDOR_TOOLTIP)
+  vendorCheck = vendorMode
+  vendorMode:SetPoint("LEFT", raid.label, "RIGHT", 12, 0)
+  vendorMode:HookScript("OnClick", function()
+    if ns.RowTags then
+      ns.RowTags.Invalidate()
+    end
+  end)
+
   -- the material tabs' filter
   local ownedOnly = CreateCheck(L["Owned only"], "materialsOwnedOnly",
     L["Only show items in your bags and bank (and on your other characters when Owned free counts them)."])
@@ -827,7 +870,7 @@ local function Create()
     GameTooltip:Hide()
   end)
 
-  for _, control in ipairs({craftable, priced, owned, raid, minCheck, minBox, shoppingButton}) do
+  for _, control in ipairs({craftable, priced, owned, raid, vendorMode, minCheck, minBox, shoppingButton}) do
     table.insert(recipeControls, control)
   end
 
@@ -1140,6 +1183,11 @@ function UI:IsOpen()
   return panel ~= nil and panel:IsShown()
 end
 
+-- Whether the open panel lists the profession window's recipes (not a material tab).
+function UI:ShowsRecipes()
+  return provider ~= nil and CurrentKind() == nil
+end
+
 function UI:Refresh()
   if not (panel and panel:IsShown()) then
     return
@@ -1162,7 +1210,7 @@ function UI:Refresh()
   hiddenBy = { window = 0, craftable = 0, priced = 0, raid = 0, min = 0, total = 0 }
   for _, entry in ipairs(all) do
     ns.Evaluate(entry, ProfitSortDB.ownedFree, crafts)
-    if entry.unitAH then
+    if entry.value then
       pricedCount = pricedCount + 1
     end
     local keep, why = true, nil
@@ -1196,6 +1244,15 @@ function UI:Refresh()
   end
   ns.SortEntries(entries, ProfitSortDB.sortKey, ProfitSortDB.ascending)
   ns.RememberProducts(all)
+  if ns.Providers and provider == ns.Providers.Professions then
+    -- the recipes this character knows (the leveling route) and the profession window's row tags
+    if ns.Route and provider.IsOwn() then
+      ns.Route.RememberKnown(all, ns.Route.OpenLine())
+    end
+    if ns.RowTags then
+      ns.RowTags.Store(all)
+    end
+  end
 
   ownedApplied = 0
   for _, entry in ipairs(entries) do
@@ -1206,7 +1263,11 @@ function UI:Refresh()
   UpdateOwnedLabel()
 
   panel.title:SetText(L["Profit - %s"]:format(provider.GetTitle() or L["Profession"]))
-  if #all > 0 and pricedCount == 0 then
+  headers.value.text:SetText(ns.VendorMode() and L["Vendor Value"] or L["AH Value"])
+  vendorCheck:SetChecked(ns.VendorMode())
+  if #all > 0 and pricedCount == 0 and ns.VendorMode() then
+    status:SetText("|cffff8000" .. L["No vendor prices yet"] .. "|r")
+  elseif #all > 0 and pricedCount == 0 then
     status:SetText("|cffff8000" .. L["No AH prices yet - scan at the AH"] .. "|r")
   else
     status:SetText(L["%d/%d priced"]:format(pricedCount, #all))

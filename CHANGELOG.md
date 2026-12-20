@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.19.0
+
+- Profit tags (+12g / -35s) on the profession window's own recipe rows.
+- Vendor box: value crafts at what a vendor pays. Profession trainers show each recipe's profit and how many crafts pay back the training.
+- Leveling route (`/psort route`, or the map button on the panel): the cheapest way to a target skill with recipes you know or can learn, and a shopping list.
+
 ## 1.18.2
 
 - Recipe list: the queued mark (Q2) and the craftable count ([3]) now sit at the right end of the name column, and a long recipe name is shortened before them. Before, a long name such as Greater Stoneshield Potion pushed them out of sight.

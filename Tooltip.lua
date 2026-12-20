@@ -51,7 +51,9 @@ function ns.RememberProducts(entries)
   local best = {}
   for _, entry in ipairs(entries) do
     local cost = entry.fullCost or entry.cost
-    if entry.itemID and entry.value and cost and not entry.fullCostMissing and not entry.missingReagents then
+    -- (auction values only: a scan in vendor mode leaves the last AH figures in place)
+    if entry.itemID and entry.value and cost and not entry.fullCostMissing and not entry.missingReagents
+      and entry.valueSource ~= "vendor" then
       local profit = Round(entry.value - cost)
       local current = best[entry.itemID]
       if not current or profit > current.profit then

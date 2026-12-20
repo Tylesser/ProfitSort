@@ -30,6 +30,12 @@ ns.defaults = {
   -- cooldowns = { ["Name-Realm"] = { name, class, recipes = { [recipe name] = { readyAt, prof, icon, charges,
   --   maxCharges, told } } } }: crafting cooldowns seen in the profession window, account-wide (Cooldowns.lua)
   cooldowns = {},
+  vendorMode = false, -- value = what the product sells for at a vendor (the game's sell price) instead of the AH
+  rowTags = true, -- a "+12g" profit tag on each recipe row of the profession window (RowTags.lua)
+  trainerProfit = true, -- profit and payback on a profession trainer's recipes (Trainer.lua)
+  -- trainerSpells = { [recipe spell ID] = { rank, cost } }: what trainers the player opened ask (Trainer.lua)
+  -- routeTarget: the leveling route's last target skill (RouteWindow.lua); routeQueued = { [recipe name] = crafts }:
+  -- what the route put on the craft queue (Route.lua R.Shop)
 }
 
 -- Raid supplies (2026-12-10, Forever's first raids opened 2026-12-09): what the Raid filter keeps, by the crafted
@@ -76,6 +82,7 @@ end
 -- the last scanned profit of each item you can craft (Tooltip.lua).
 ns.charDefaults = {
   products = {},
+  known = {}, -- [profession skill line] = { [recipe spell ID] = true }: the recipes this character knows (Route.lua)
 }
 
 -- Auctionator public API (Auctionator.API.v1). Only the documented, stable
@@ -140,6 +147,14 @@ function ns.ParseMoney(text)
   return math.floor(total + 0.5)
 end
 
+-- A number the addon may read (not a secret value), else nil.
+function ns.Number(value)
+  if type(value) ~= "number" or (issecretvalue and issecretvalue(value)) then
+    return nil
+  end
+  return value
+end
+
 function ns.ItemIDFromLink(link)
   if not link then
     return nil
@@ -168,6 +183,24 @@ function ns.ItemName(itemID)
     return (GetItemInfo(itemID))
   end
   return nil
+end
+
+-- What a vendor pays for one of the item (the game's own sell price, GetItemInfo's 11th value), or nil when the
+-- item isn't loaded yet or can't be sold.
+local function Eleventh(ok, ...)
+  if ok then
+    return (select(11, ...))
+  end
+  return nil
+end
+
+function ns.SellPrice(itemID)
+  local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if not (itemID and getInfo) then
+    return nil
+  end
+  local price = ns.Number(Eleventh(pcall(getInfo, itemID)))
+  return price and price > 0 and price or nil
 end
 
 -- The cheaper of a known vendor price and the auction price. Some vendors sell
@@ -479,14 +512,45 @@ function ns.Evaluate(entry, ownedFree, crafts)
   end
   entry.unitAH = unitAH
 
-  if unitAH then
+  -- Vendor mode: the value is what a vendor pays for what one craft makes (no AH cut, no Auctionator needed)
+  entry.valueSource = ns.VendorMode() and "vendor" or "auction"
+  entry.unitSell = nil
+  if entry.valueSource == "vendor" then
+    entry.unitSell = ns.SellPrice(entry.itemID)
+    entry.age = nil
+    entry.value = entry.unitSell and math.floor(entry.unitSell * entry.numMade) or nil
+  elseif unitAH then
     entry.age = ns.GetAuctionAge(entry.link, entry.itemID)
     entry.value = math.floor(unitAH * entry.numMade * ns.AH_CUT)
+  else
+    entry.age, entry.value = nil, nil
+  end
+  if entry.value then
     entry.profit = entry.value - cost
     entry.margin = cost > 0 and entry.profit / cost or nil
   else
-    entry.age, entry.value, entry.profit, entry.margin = nil, nil, nil, nil
+    entry.profit, entry.margin = nil, nil
   end
+end
+
+-- Whether values are vendor sell prices instead of auction prices (the panel's Vendor value box).
+function ns.VendorMode()
+  return ProfitSortDB ~= nil and ProfitSortDB.vendorMode == true
+end
+
+-- "+12g", "-35s", "+80c": a profit in its largest coin only (the profession window's row tags, trainer marks).
+function ns.ShortMoney(amount)
+  if amount == nil then
+    return nil
+  end
+  local sign = amount < 0 and "-" or "+"
+  amount = math.floor(math.abs(amount) + 0.5)
+  if amount >= 10000 then
+    return sign .. (BreakUpLargeNumbers and BreakUpLargeNumbers(math.floor(amount / 10000)) or math.floor(amount / 10000)) .. "g"
+  elseif amount >= 100 then
+    return sign .. math.floor(amount / 100) .. "s"
+  end
+  return sign .. amount .. "c"
 end
 
 -- Entries without a value for the sort key always go to the bottom.

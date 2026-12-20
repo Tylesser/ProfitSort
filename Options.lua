@@ -89,6 +89,36 @@ local function CreateOptions()
       ns.RequestRefresh()
     end)
 
+  _, help = CreateCheck(panel, help, L["Profit tags in the profession window"],
+    L["Each recipe row of the profession window gets a small green or red tag with what one craft earns, from the same prices as the profit panel."],
+    function()
+      return ProfitSortDB.rowTags
+    end,
+    function(enabled)
+      ProfitSortDB.rowTags = enabled
+      ns.RowTags.Refresh()
+    end)
+
+  _, help = CreateCheck(panel, help, L["Profit at profession trainers"],
+    L["At a profession trainer, each recipe shows what one craft earns and how many crafts pay back the training cost (also in its tooltip)."],
+    function()
+      return ProfitSortDB.trainerProfit
+    end,
+    function(enabled)
+      ProfitSortDB.trainerProfit = enabled
+    end)
+
+  _, help = CreateCheck(panel, help, L["Value crafted items at vendor prices"],
+    L["Use what a vendor pays for a crafted item instead of its auction price: for items that sell better to a vendor, or before you have auction prices. Same as the Vendor box in the panel."],
+    function()
+      return ProfitSortDB.vendorMode
+    end,
+    function(enabled)
+      ProfitSortDB.vendorMode = enabled
+      ns.RowTags.Invalidate()
+      ns.RequestRefresh() -- (the panel's Vendor box follows on its refresh)
+    end)
+
   CreateCheck(panel, help, L["Tell me when a crafting cooldown is ready"],
     L["A chat line at login, and while you play, when a cooldown of this character (such as a transmute) is over. The clock on the profit panel and /psort cooldowns list every character's cooldowns."],
     function()

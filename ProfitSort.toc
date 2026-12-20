@@ -1,6 +1,6 @@
 ## Interface: 16001, 11508, 11509, 20506, 38000, 38002, 50504, 120100, 120105, 120107
 ## Title: Tylesser - Auctionator Profit Sort
-## Notes: Lists your profession recipes sorted by profit, crafting cost or auction value, using Auctionator's price data.
+## Notes: Lists your profession recipes sorted by profit, crafting cost or auction value, using Auctionator's price data. For WoW Forever, Classic and Retail.
 ## Author: Tylesser
 ## Version: @project-version@
 ## RequiredDeps: Auctionator
@@ -20,6 +20,11 @@ Darkmoon.lua
 Shopping.lua
 Cooldowns.lua
 Providers.lua
+RecipeData.lua
+Route.lua
+RowTags.lua
+Trainer.lua
+RouteWindow.lua
 UI.lua
 Events.lua
 Vendor.lua
