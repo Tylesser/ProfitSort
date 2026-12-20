@@ -671,6 +671,11 @@ local function Create()
       cell:SetHeight(ROW_HEIGHT)
       row.cells[column.key] = cell
     end
+    -- "[3] Q2" (craftable now, queued) at the right end of the name column, so a long name never pushes it out
+    row.badge = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.badge:SetJustifyH("RIGHT")
+    row.badge:SetWordWrap(false)
+    row.badge:Hide()
 
     row:SetScript("OnClick", RowOnClick)
     row:SetScript("OnEnter", RowOnEnter)
@@ -876,6 +881,9 @@ local function ApplyColumns(columns)
       if c == 1 then
         cell:SetPoint("LEFT", x - LEFT + ICON_SPACE, 0)
         cell:SetWidth(column.width - ICON_SPACE)
+        row.nameWidth = column.width - ICON_SPACE
+        row.badge:ClearAllPoints()
+        row.badge:SetPoint("RIGHT", row, "LEFT", x - LEFT + column.width, 0)
       else
         cell:SetPoint("LEFT", x - LEFT, 0)
         cell:SetWidth(column.width)
@@ -975,6 +983,25 @@ local function UpdateDarkmoonRow(row, entry)
   row.selected:Hide()
 end
 
+-- The badge beside the name ("[3] Q2"), or none; the name gets the rest of the column and is cut there.
+local function SetNameBadge(row, text)
+  local name, badge = row.cells.name, row.badge
+  local width = row.nameWidth or name:GetWidth()
+  if not text then
+    badge:SetText("")
+    badge:Hide()
+    name:SetWidth(width)
+    return
+  end
+  badge:SetText(text)
+  badge:Show()
+  local used = badge:GetStringWidth() or 0
+  if used <= 0 then -- not drawn yet: about 6 px a character at this size
+    used = #text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") * 6
+  end
+  name:SetWidth(math.max(20, width - used - 4))
+end
+
 function UI:UpdateRows()
   if not panel then
     return
@@ -986,23 +1013,26 @@ function UI:UpdateRows()
     local entry = entries[offset + i]
     row.entry = entry
     if entry and entry.darkmoon then
+      SetNameBadge(row, nil)
       UpdateDarkmoonRow(row, entry)
       row:Show()
     elseif entry and entry.material then
+      SetNameBadge(row, nil)
       UpdateMaterialRow(row, entry)
       row:Show()
     elseif entry then
       row.icon:SetTexture(entry.icon)
 
-      local name = entry.name
+      local badge = {}
       if entry.numAvailable > 0 then
-        name = name .. " |cff80ff80[" .. entry.numAvailable .. "]|r"
+        badge[#badge + 1] = "|cff80ff80[" .. entry.numAvailable .. "]|r"
       end
       local queued = ns.QueuedCount(entry)
       if queued > 0 then
-        name = name .. " |cff66bbffQ" .. queued .. "|r"
+        badge[#badge + 1] = "|cff66bbffQ" .. queued .. "|r"
       end
-      row.cells.name:SetText(name)
+      SetNameBadge(row, #badge > 0 and table.concat(badge, " ") or nil)
+      row.cells.name:SetText(entry.name)
       local color = entry.color
       if color then
         row.cells.name:SetTextColor(color.r, color.g, color.b)

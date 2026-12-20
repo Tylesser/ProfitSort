@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.2
+
+- Recipe list: the queued mark (Q2) and the craftable count ([3]) now sit at the right end of the name column, and a long recipe name is shortened before them. Before, a long name such as Greater Stoneshield Potion pushed them out of sight.
+
 ## 1.18.1
 
 - Marked as up to date for retail 12.1.7 and Titan Classic 3.80.2.
