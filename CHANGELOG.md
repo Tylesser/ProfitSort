@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.1
+
+- Since the game's update of 20 November it can leave out your realm's name, and one character's crafting cooldowns could be saved twice. They are now joined into one list per character.
+
 ## 1.19.0
 
 - Profit tags (+12g / -35s) on the profession window's own recipe rows.

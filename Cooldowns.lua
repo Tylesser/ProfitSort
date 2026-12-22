@@ -15,20 +15,111 @@ local function Plain(text)
   return text
 end
 
+-- A realm as the keys spell it (GetNormalizedRealmName's way: no spaces or hyphens), nil for "" and "?".
+local function RealmText(text)
+  text = Plain(text)
+  text = text and text:gsub("[%s%-]", "") or ""
+  return text ~= "" and text ~= "?" and text or nil
+end
+
+-- First name and realm (nil when unknown) of a key.
+local function SplitKey(key)
+  if type(key) ~= "string" then
+    return nil, nil
+  end
+  local name, realm = key:match("^([^%-]+)%-(.*)$")
+  name = name or key
+  return name:match("^%S+") or name, RealmText(realm)
+end
+
+-- One record per character (2026-12-22): what was saved as "Name-?" while the game gave no realm joins the one
+-- character of that name (and class) whose realm is known; with none or several it stays (nothing is guessed). Your
+-- own key in another spelling (surname, a realm with spaces) joins too. Of a recipe in both, the later cooldown is
+-- kept: it is from the last use. Returns how many records were joined to another.
+function ns.MergeCooldowns(store, mine, class)
+  local myName, myRealm = SplitKey(mine)
+  local joined = 0
+  local function Target(key, record)
+    local name, realm = SplitKey(key)
+    if key == mine or not name then
+      return nil
+    elseif realm then
+      return realm == myRealm and name == myName and mine or nil
+    elseif name == myName and not myRealm then
+      return mine
+    end
+    local found, count = nil, 0
+    local function Try(other, otherClass)
+      if not record.class or not otherClass or record.class == otherClass then
+        found, count = other, count + 1
+      end
+    end
+    if name == myName then
+      Try(mine, class)
+    end
+    for other, char in pairs(store) do
+      if other ~= mine and type(char) == "table" then
+        local otherName, otherRealm = SplitKey(other)
+        if otherRealm and otherName == name then
+          Try(other, char.class)
+        end
+      end
+    end
+    return count == 1 and found or nil
+  end
+  -- your own other spellings first, so they don't count as a second character of the name below
+  for pass = 1, 2 do
+    local keys = {}
+    for key, record in pairs(store) do
+      local _, realm = SplitKey(key)
+      if type(record) == "table" and (realm ~= nil) == (pass == 1) then
+        keys[#keys + 1] = key
+      end
+    end
+    for _, key in ipairs(keys) do
+      local record = store[key]
+      local target = Target(key, record)
+      if target then
+        local into = type(store[target]) == "table" and store[target] or nil
+        if into then
+          into.recipes = type(into.recipes) == "table" and into.recipes or {}
+          for name, recipe in pairs(type(record.recipes) == "table" and record.recipes or {}) do
+            local other = into.recipes[name]
+            if type(other) ~= "table" or (type(recipe) == "table"
+              and (tonumber(recipe.readyAt) or 0) > (tonumber(other.readyAt) or 0)) then
+              into.recipes[name] = recipe
+            end
+          end
+          into.name, into.class = into.name or record.name, into.class or record.class
+        else
+          store[target] = record
+        end
+        store[key] = nil
+        joined = joined + 1
+      end
+    end
+  end
+  return joined
+end
+
+local mergedKey, mergedIn -- the key and the table the merge last ran for
+
 -- "Name-Realm" of this character. Forever's UnitName gave a surname after a space in some sessions and
 -- GetRealmName "" for a whole session, so the first word is used and the last realm seen stands in for "".
 function ns.CharacterKey()
   local ok, name = pcall(UnitName, "player")
   name = ok and Plain(name)
   name = name and (name:match("^[^%s]+") or name) or "?"
-  local realm = Plain(GetNormalizedRealmName and GetNormalizedRealmName())
-    or Plain(GetRealmName and GetRealmName())
-  if realm then
-    ProfitSortDB.lastRealm = realm
-  else
-    realm = ProfitSortDB.lastRealm or "?"
+  local realm = RealmText(GetNormalizedRealmName and GetNormalizedRealmName())
+    or RealmText(GetRealmName and GetRealmName()) or RealmText(ProfitSortDB.lastRealm)
+  ProfitSortDB.lastRealm = realm
+  local key = name .. "-" .. (realm or "?")
+  local store = ProfitSortDB.cooldowns
+  if name ~= "?" and type(store) == "table" and (key ~= mergedKey or store ~= mergedIn) then
+    mergedKey, mergedIn = key, store
+    ns.MergeCooldowns(store, key, UnitClass and select(2, UnitClass("player")) or nil)
   end
-  return name .. "-" .. realm, name
+  return key, name
 end
 
 local function Store()
