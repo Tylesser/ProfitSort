@@ -108,6 +108,16 @@ local function CreateOptions()
       ProfitSortDB.trainerProfit = enabled
     end)
 
+  _, help = CreateCheck(panel, help, L["Show when disenchanting earns more"],
+    L["Crafted gear shows what its disenchanted materials are worth (Auctionator's averages and prices), and the recipe gets a DE mark when that is more than the item sells for."],
+    function()
+      return ProfitSortDB.disenchant
+    end,
+    function(enabled)
+      ProfitSortDB.disenchant = enabled
+      ns.RequestRefresh()
+    end)
+
   _, help = CreateCheck(panel, help, L["Value crafted items at vendor prices"],
     L["Use what a vendor pays for a crafted item instead of its auction price: for items that sell better to a vendor, or before you have auction prices. Same as the Vendor box in the panel."],
     function()

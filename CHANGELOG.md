@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.0
+
+- Crafted gear shows what it is worth disenchanted (Auctionator's averages and prices). A recipe that earns more disenchanted than sold gets a "DE" mark in the list, and Min profit counts the better of the two. You can turn it off in the options.
+
 ## 1.19.1
 
 - Since the game's update of 20 November it can leave out your realm's name, and one character's crafting cooldowns could be saved twice. They are now joined into one list per character.

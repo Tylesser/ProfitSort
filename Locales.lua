@@ -4,6 +4,12 @@ local _, ns = ...
 local T = ns.T
 
 T.Translations("deDE", {
+  ["DE##disenchant"] = "EZ",
+  ["Profit when disenchanted"] = "Gewinn beim Entzaubern",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Bringt entzaubert %s mehr als verkauft (braucht einen Verzauberer).",
+  ["Show when disenchanting earns more"] = "Zeigen, wenn Entzaubern mehr bringt",
+  ["Disenchanted (after 5%% cut)"] = "Entzaubert (nach 5%% Gebühr)",
+  ["Crafted gear shows what its disenchanted materials are worth (Auctionator's averages and prices), and the recipe gets a DE mark when that is more than the item sells for."] = "Hergestellte Ausrüstung zeigt, was ihre entzauberten Materialien wert sind (Durchschnittswerte und Preise von Auctionator), und das Rezept bekommt die Marke EZ, wenn das mehr ist als der Verkaufswert.",
   ["Recipe"] = "Rezept",
   ["Cost"] = "Kosten",
   ["AH Value"] = "AH-Wert",
@@ -174,6 +180,12 @@ T.Translations("deDE", {
 })
 
 T.Translations("frFR", {
+  ["DE##disenchant"] = "DÉS",
+  ["Profit when disenchanted"] = "Profit une fois désenchanté",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Rapporte %s de plus désenchanté que vendu (il faut un enchanteur).",
+  ["Show when disenchanting earns more"] = "Montrer quand désenchanter rapporte plus",
+  ["Disenchanted (after 5%% cut)"] = "Désenchanté (après 5%% de commission)",
+  ["Crafted gear shows what its disenchanted materials are worth (Auctionator's averages and prices), and the recipe gets a DE mark when that is more than the item sells for."] = "L'équipement fabriqué montre ce que valent ses matériaux désenchantés (moyennes et prix d'Auctionator), et la recette reçoit la marque DÉS quand cela dépasse le prix de vente.",
   ["Recipe"] = "Recette",
   ["Cost"] = "Coût",
   ["AH Value"] = "Valeur HV",
@@ -344,6 +356,12 @@ T.Translations("frFR", {
 })
 
 T.Translations("esES", {
+  ["DE##disenchant"] = "DES",
+  ["Profit when disenchanted"] = "Ganancia al desencantarlo",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Desencantado da %s más que vendido (hace falta un encantador).",
+  ["Show when disenchanting earns more"] = "Mostrar cuándo desencantar da más",
+  ["Disenchanted (after 5%% cut)"] = "Desencantado (tras la comisión del 5%%)",
+  ["Crafted gear shows what its disenchanted materials are worth (Auctionator's averages and prices), and the recipe gets a DE mark when that is more than the item sells for."] = "El equipo fabricado muestra cuánto valen sus materiales desencantados (medias y precios de Auctionator), y la receta lleva la marca DES cuando eso supera su precio de venta.",
   ["Recipe"] = "Receta",
   ["Cost"] = "Coste",
   ["AH Value"] = "Valor CS",
@@ -514,6 +532,12 @@ T.Translations("esES", {
 })
 
 T.Translations("ruRU", {
+  ["DE##disenchant"] = "РСП",
+  ["Profit when disenchanted"] = "Прибыль при распылении",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Распылить выгоднее, чем продать, на %s (нужен зачарователь).",
+  ["Show when disenchanting earns more"] = "Показывать, когда распылять выгоднее",
+  ["Disenchanted (after 5%% cut)"] = "Распыление (после сбора 5%%)",
+  ["Crafted gear shows what its disenchanted materials are worth (Auctionator's averages and prices), and the recipe gets a DE mark when that is more than the item sells for."] = "Для созданного снаряжения показывается стоимость материалов после распыления (средние значения и цены Auctionator), а рецепт получает метку РСП, если это больше цены продажи.",
   ["Recipe"] = "Рецепт",
   ["Cost"] = "Цена",
   ["AH Value"] = "Аукцион",
@@ -684,6 +708,12 @@ T.Translations("ruRU", {
 })
 
 T.Translations("ptBR", {
+  ["DE##disenchant"] = "DES",
+  ["Profit when disenchanted"] = "Lucro ao desencantar",
+  ["Earns %s more disenchanted than sold (needs an enchanter)."] = "Desencantado rende %s a mais do que vendido (precisa de um encantador).",
+  ["Show when disenchanting earns more"] = "Mostrar quando desencantar rende mais",
+  ["Disenchanted (after 5%% cut)"] = "Desencantado (após a taxa de 5%%)",
+  ["Crafted gear shows what its disenchanted materials are worth (Auctionator's averages and prices), and the recipe gets a DE mark when that is more than the item sells for."] = "O equipamento criado mostra quanto valem os materiais desencantados (médias e preços do Auctionator), e a receita recebe a marca DES quando isso passa do preço de venda.",
   ["Recipe"] = "Receita",
   ["Cost"] = "Custo",
   ["AH Value"] = "Valor CL",

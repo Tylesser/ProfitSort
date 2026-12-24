@@ -33,6 +33,7 @@ ns.defaults = {
   vendorMode = false, -- value = what the product sells for at a vendor (the game's sell price) instead of the AH
   rowTags = true, -- a "+12g" profit tag on each recipe row of the profession window (RowTags.lua)
   trainerProfit = true, -- profit and payback on a profession trainer's recipes (Trainer.lua)
+  disenchant = true, -- what a crafted item is worth disenchanted, a mark when that is more than it sells for
   -- trainerSpells = { [recipe spell ID] = { rank, cost } }: what trainers the player opened ask (Trainer.lua)
   -- routeTarget: the leveling route's last target skill (RouteWindow.lua); routeQueued = { [recipe name] = crafts }:
   -- what the route put on the craft queue (Route.lua R.Shop)
@@ -183,6 +184,25 @@ function ns.ItemName(itemID)
     return (GetItemInfo(itemID))
   end
   return nil
+end
+
+-- Crafted items the game never lets you disenchant (ITEM_FLAG_NO_DISENCHANT in the game's item table, wago.tools
+-- product wowf, build 1.60.1.71542, crossed with RecipeData.lua's items): the magic wands and Forever's own. Auctionator
+-- gives them a value all the same.
+ns.NO_DISENCHANT = {
+  [11287] = true, [11288] = true, [11289] = true, [217287] = true, [249144] = true, [249232] = true, [249234] = true,
+  [249237] = true, [249385] = true,
+}
+
+-- What disenchanting one of the item gives on average (copper, after the auction house cut), or nil: Auctionator's
+-- public API, its own chances times its prices of the materials. Materials without a price count as nothing (0 = none
+-- has one), so it is never too high.
+function ns.DisenchantValue(link, itemID)
+  if (ProfitSortDB and ProfitSortDB.disenchant == false) or not (link or itemID) or ns.NO_DISENCHANT[itemID or 0] then
+    return nil
+  end
+  local value = ns.Number(Lookup("GetDisenchantPriceByItemLink", "GetDisenchantPriceByItemID", link, itemID))
+  return value and value > 0 and math.floor(value * ns.AH_CUT) or nil
 end
 
 -- What a vendor pays for one of the item (the game's own sell price, GetItemInfo's 11th value), or nil when the
@@ -531,6 +551,17 @@ function ns.Evaluate(entry, ownedFree, crafts)
   else
     entry.profit, entry.margin = nil, nil
   end
+
+  -- Disenchanted instead of sold: deGain only when that earns more than the value above
+  local each = ns.DisenchantValue(entry.link, entry.itemID)
+  entry.deValue = each and math.floor(each * (entry.numMade or 1)) or nil
+  entry.deProfit = entry.deValue and entry.deValue - cost or nil
+  entry.deGain = entry.deValue and entry.value and entry.deValue > entry.value and entry.deValue - entry.value or nil
+end
+
+-- What a craft earns the better way, sold or disenchanted (the Min profit filter).
+function ns.BestProfit(entry)
+  return entry.deGain and entry.deProfit or entry.profit
 end
 
 -- Whether values are vendor sell prices instead of auction prices (the panel's Vendor value box).

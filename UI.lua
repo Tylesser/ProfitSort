@@ -293,6 +293,18 @@ local function DarkmoonOnEnter(self, entry)
   GameTooltip:Show()
 end
 
+-- What the craft gives when you disenchant it, and by how much that beats selling it (entry.de*: ns.Evaluate).
+local function AddDisenchantLines(entry)
+  if not entry.deValue then
+    return
+  end
+  GameTooltip:AddDoubleLine(L["Disenchanted (after 5%% cut)"]:format(), ns.FormatMoney(entry.deValue), 1, 1, 1, 1, 1, 1)
+  if entry.deGain then
+    GameTooltip:AddDoubleLine(L["Profit when disenchanted"], ns.FormatMoney(entry.deProfit), 1, 1, 1, 1, 1, 1)
+    GameTooltip:AddLine(L["Earns %s more disenchanted than sold (needs an enchanter)."]:format(ns.FormatMoney(entry.deGain)), 0.75, 0.6, 0.95, true)
+  end
+end
+
 local function RowOnEnter(self)
   local entry = self.entry
   if not entry then
@@ -379,6 +391,7 @@ local function RowOnEnter(self)
   else
     GameTooltip:AddLine(L["No Auctionator price for the crafted item"], 1, 0.5, 0.25)
   end
+  AddDisenchantLines(entry)
   if entry.missingReagents then
     GameTooltip:AddLine(L["Some reagents have no price, so the cost is too low"], 1, 0.5, 0)
   end
@@ -1074,6 +1087,9 @@ function UI:UpdateRows()
       if queued > 0 then
         badge[#badge + 1] = "|cff66bbffQ" .. queued .. "|r"
       end
+      if entry.deGain then
+        badge[#badge + 1] = "|cffbf99f2" .. L["DE##disenchant"] .. "|r"
+      end
       SetNameBadge(row, #badge > 0 and table.concat(badge, " ") or nil)
       row.cells.name:SetText(entry.name)
       local color = entry.color
@@ -1228,7 +1244,7 @@ function UI:Refresh()
     end
     if keep then
       minTotal = minTotal + 1
-      local profit = entry.profit
+      local profit = ns.BestProfit(entry)
       if ProfitSortDB.minProfitOn and not (profit and profit > 0 and profit >= ProfitSortDB.minProfit) then
         keep, why = false, "min"
         minHidden = minHidden + 1
