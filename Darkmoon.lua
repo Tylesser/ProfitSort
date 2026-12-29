@@ -26,7 +26,6 @@ ns.Materials.byKey.darkmoon = D.KIND
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local GetItemCount = (C_Item and C_Item.GetItemCount) or GetItemCount
-local RequestLoad = C_Item and C_Item.RequestLoadItemDataByID
 
 -- An item's name, link, quality and icon from the game (asked for when not loaded yet).
 local function Item(itemID)
@@ -35,8 +34,8 @@ local function Item(itemID)
     local _
     name, link, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
   end
-  if not name and RequestLoad then
-    RequestLoad(itemID) -- GET_ITEM_INFO_RECEIVED refreshes the list
+  if not name then
+    ns.Rescan.Ask(itemID) -- GET_ITEM_INFO_RECEIVED refreshes the list
   end
   if not icon and GetItemInfoInstant then
     icon = select(5, GetItemInfoInstant(itemID))

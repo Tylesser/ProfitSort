@@ -73,7 +73,8 @@ function RT.Update(row)
   local recipeID = Enabled() and RecipeID(row)
   if dirty and recipeID and not pending then
     pending = true
-    C_Timer.After(0, Compute) -- not inside Blizzard's layout pass
+    -- not inside Blizzard's layout pass, and after the profit list opened: its scan serves the rows too
+    C_Timer.After(ns.Rescan.Delay(0.3), Compute)
   end
   local profit = recipeID and profits[recipeID]
   if not profit then
@@ -131,7 +132,7 @@ function RT.Invalidate()
   dirty = true
   if Enabled() and ProfessionsFrame and ProfessionsFrame:IsShown() and not pending then
     pending = true
-    C_Timer.After(0.3, function()
+    C_Timer.After(ns.Rescan.Delay(0.3), function()
       Compute()
     end)
   end
@@ -149,15 +150,19 @@ function Compute()
   if ns.UI and ns.UI:IsOpen() and ns.UI:ShowsRecipes() then
     return -- the profit list refreshes too and hands its scan over
   end
+  local started = ns.Rescan.Start()
   local ok, entries = pcall(provider.Scan)
   if not ok or type(entries) ~= "table" then
+    ns.Rescan.Done(started)
     return
   end
+  ns.Rescan.Want(entries, true)
   local crafts = ProfitSortDB.craftReagents and ns.BuildCraftIndex(entries) or nil
   for _, entry in ipairs(entries) do
     ns.Evaluate(entry, ProfitSortDB.ownedFree, crafts)
   end
   RT.Store(entries)
+  ns.Rescan.Done(started)
 end
 
 -- The option was switched: tags on or off at once.

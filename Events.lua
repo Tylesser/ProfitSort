@@ -11,29 +11,48 @@ function ns.RecordCooldowns(provider)
   if not (provider and provider.Cooldowns and provider.IsOwn and provider.IsOwn()) then
     return 0
   end
+  local started = ns.Rescan.Start()
   local ok, list = pcall(provider.Cooldowns)
+  ns.Rescan.Done(started)
   if not ok then
     return 0
   end
   return ns.RememberCooldowns(list, provider.GetTitle())
 end
 
-local refreshPending = false
-function ns.RequestRefresh()
+-- One refresh for everything that changed, as soon as the last one's cost allows (ns.Rescan, Core.lua).
+local refreshPending, readCooldowns = false, false
+local function Refresh(itemsOnly)
   ns.RowTags.Invalidate() -- the profession window's row tags (RowTags.lua)
   -- the panel also lists materials without a profession window (/psort); the route window stands alone
-  if refreshPending or not (active or ns.UI:IsOpen() or ns.RouteWindow.IsShown()) then
+  if not (active or ns.UI:IsOpen() or ns.RouteWindow.IsShown()) then
+    return
+  end
+  readCooldowns = readCooldowns or not itemsOnly -- an item that loaded changes no cooldown
+  if refreshPending then
     return
   end
   refreshPending = true
-  C_Timer.After(0.2, function()
-    refreshPending = false
-    if active then
+  C_Timer.After(ns.Rescan.Delay(0.2), function()
+    local cooldowns = readCooldowns
+    refreshPending, readCooldowns = false, false
+    if active and cooldowns then
       ns.RecordCooldowns(active)
     end
     ns.UI:Refresh()
     ns.RouteWindow.Refresh()
   end)
+end
+
+function ns.RequestRefresh()
+  Refresh(false)
+end
+
+-- GET_ITEM_INFO_RECEIVED fires for every item any addon or the game loads, and for one that failed to load.
+function ns.ItemReceived(itemID, success)
+  if ns.Rescan.ItemLoaded(itemID, success) then
+    Refresh(true)
+  end
 end
 
 local function Activate(provider)
@@ -61,6 +80,7 @@ function ns.Deactivate(provider)
   end
   active = nil
   ns.UI:Detach()
+  ns.Rescan.Forget()
 
   -- Another profession window (e.g. Enchanting next to Tailoring) may still be open.
   for _, other in pairs(ns.Providers) do
@@ -150,6 +170,9 @@ local handlers = {
   CRAFT_CLOSE = function()
     ns.Deactivate(ns.Providers.Craft)
   end,
+  GET_ITEM_INFO_RECEIVED = function(itemID, success)
+    ns.ItemReceived(itemID, success)
+  end,
 }
 
 local refreshEvents = {
@@ -159,7 +182,6 @@ local refreshEvents = {
   "TRADE_SKILL_DATA_SOURCE_CHANGED",
   "CRAFT_UPDATE",
   "BAG_UPDATE_DELAYED",
-  "GET_ITEM_INFO_RECEIVED",
   "SKILL_LINES_CHANGED", -- a skill point (the route window)
 }
 

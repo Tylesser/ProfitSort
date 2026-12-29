@@ -124,10 +124,7 @@ local function UpdateTabs()
   return professions
 end
 
-function RW.Refresh()
-  if not (frame and frame:IsShown()) then
-    return
-  end
+local function Draw()
   local professions = ns.Route.Professions()
   if not Profession() then
     line = ns.Route.OpenLine() or (professions[1] and professions[1].line)
@@ -177,6 +174,15 @@ function RW.Refresh()
   hintText:SetText(hint)
   shopButton:SetEnabled(#plan.steps > 0)
   UpdateRows()
+end
+
+function RW.Refresh()
+  if not (frame and frame:IsShown()) then
+    return
+  end
+  local started = ns.Rescan.Start()
+  Draw()
+  ns.Rescan.Done(started)
 end
 
 local function ApplyTarget(box)

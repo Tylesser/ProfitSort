@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.1
+
+- Fixed stutter and freezes while a profession window is open. The addon read all your recipes again for every item the game loaded, and never stopped when an item could not be loaded. It now reads them again only for items in the list, and waits longer between two reads when they take long.
+
 ## 1.20.0
 
 - Crafted gear shows what it is worth disenchanted (Auctionator's averages and prices). A recipe that earns more disenchanted than sold gets a "DE" mark in the list, and Min profit counts the better of the two. You can turn it off in the options.

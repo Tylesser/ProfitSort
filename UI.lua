@@ -1204,10 +1204,7 @@ function UI:ShowsRecipes()
   return provider ~= nil and CurrentKind() == nil
 end
 
-function UI:Refresh()
-  if not (panel and panel:IsShown()) then
-    return
-  end
+local function RefreshList(self)
   local kind = CurrentKind()
   ApplyTab(kind)
   if kind then
@@ -1219,6 +1216,7 @@ function UI:Refresh()
   end
 
   local all = provider.Scan()
+  ns.Rescan.Want(all, ns.Providers and provider == ns.Providers.Professions)
   wipe(entries)
   local pricedCount = 0
   local crafts = ProfitSortDB.craftReagents and ns.BuildCraftIndex(all) or nil
@@ -1301,6 +1299,15 @@ function UI:Refresh()
   self:UpdateShoppingButton()
 end
 
+function UI:Refresh()
+  if not (panel and panel:IsShown()) then
+    return
+  end
+  local started = ns.Rescan.Start()
+  RefreshList(self)
+  ns.Rescan.Done(started)
+end
+
 function UI:UpdateShoppingButton()
   if not shoppingButton then
     return
@@ -1334,6 +1341,7 @@ function UI:ShowMaterials(kindKey)
     ProfitSortDB.shown = kindKey and true or not ProfitSortDB.shown
   else
     standalone = kindKey and true or not standalone
+    ns.Rescan.Forget()
     ApplyPosition()
   end
   self:UpdateVisibility()

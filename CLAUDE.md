@@ -95,3 +95,10 @@ Shared conventions, release steps and the game client are in the workspace file 
   the 5% cut, never for `ns.NO_DISENCHANT` (crafted items the game flags); `entry.deValue`, `deProfit`, `deGain` (only when it
   beats the sale), `ns.BestProfit` (Min profit), the row's DE mark, option `disenchant`. The list's Profit column and sort stay
   the sale's. Untested in game.
+- Rescans (2026-12-29, a CurseForge player's "complete seize"): a rescan makes the game load items (Auctionator's gear
+  price and disenchant value, sell prices, `Rescan.Ask`), and every answer (GET_ITEM_INFO_RECEIVED, also with success =
+  false) used to start the next full rescan, without end for an item that never loads. `ns.Rescan` (Core.lua): `ItemLoaded`
+  lets through only items the list waits for (`Want`, `ItemName`, `Ask`), once per opening, never a failed one; `Delay`
+  spaces automatic passes by 10 x the last one's cost (0.2 s to 10 s). Clicks call `UI:Refresh` at once. Codex's twin: `P.Rescan` in Modules/Professions/Data.lua. Never call a full scan straight from an event,
+  and never `RequestLoadItemDataByID` in a refresh without `Rescan.Ask`. Test `prof_freeze_test.lua` (both addons, a
+  clock and a game that answers item requests). One pass still reads every recipe at once. Untested in game.
